@@ -9,6 +9,8 @@ import '../../../shared/l10n_x.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../pokedex/presentation/favorites/favorites_screen.dart';
 import '../domain/achievements.dart';
+import 'battle_screen.dart';
+import 'games_providers.dart';
 import 'trivia_screen.dart';
 import 'widgets/game_card.dart';
 import 'widgets/pokedex_progress.dart';
@@ -21,6 +23,7 @@ class PlayScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final battles = ref.watch(battleStatsProvider).value;
     final indicator = ref.watch(indicatorProvider);
     final total = indicator.remoteTotal;
     // Fuera de build (ref.listen): build debe ser puro.
@@ -35,7 +38,12 @@ class PlayScreen extends ConsumerWidget {
     });
 
     return Scaffold(
-      appBar: PokedexHeader(title: l10n.playTitle),
+      appBar: PokedexHeader(
+        title: l10n.playTitle,
+        detail: battles == null || battles.played == 0
+            ? null
+            : l10n.battleStats(battles.won, battles.played),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           Gaps.screen,
@@ -60,6 +68,18 @@ class PlayScreen extends ConsumerWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute<void>(builder: (_) => const TriviaScreen()),
+            ),
+          ),
+          const SizedBox(height: 14),
+          GameCard(
+            typeSlug: 'dark',
+            title: l10n.gamesBattleCardTitle,
+            body: battles == null || battles.played == 0
+                ? l10n.gamesBattleCardBody
+                : l10n.battleStats(battles.won, battles.played),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const BattleScreen()),
             ),
           ),
         ],
