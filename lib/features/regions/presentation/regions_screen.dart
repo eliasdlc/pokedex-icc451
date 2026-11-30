@@ -1,30 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/home_tab.dart';
+import '../../../app/theme/app_tokens.dart';
 import '../../../shared/l10n_x.dart';
-import '../../../shared/widgets/pokeball_navbar.dart';
 import '../../../shared/widgets/pokedex_header.dart';
-import '../../../shared/widgets/state_message.dart';
+import '../domain/region_info.dart';
+import 'region_card.dart';
+import 'region_screen.dart';
+import 'regions_providers.dart';
 
-/// PROVISIONAL hasta la Etapa 5: allí se reemplaza por la lista de regiones,
-/// de Kanto a Paldea. Mientras tanto explica qué vendrá y ofrece ir a la
-/// Pokédex (PA-15: ninguna pantalla en blanco ni sin acción sugerida).
-class RegionsScreen extends ConsumerWidget {
+class RegionsScreen extends StatelessWidget {
   const RegionsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
+  Widget build(BuildContext context) {
     return Scaffold(
-      appBar: PokedexHeader(title: l10n.regionsTitle),
-      body: StateMessage(
-        icon: Icons.map_outlined,
-        title: l10n.soonTitle,
-        body: l10n.regionsSoonBody,
-        actionLabel: l10n.openPokedex,
-        action: () =>
-            ref.read(homeTabProvider.notifier).show(NavTab.pokedex.index),
+      appBar: PokedexHeader(title: context.l10n.regionsTitle),
+      body: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(
+          Gaps.screen,
+          Gaps.screen,
+          Gaps.screen,
+          Gaps.navClearance,
+        ),
+        itemCount: regions.length,
+        separatorBuilder: (_, _) => const SizedBox(height: Gaps.sibling),
+        itemBuilder: (context, i) => _SavedRegionCard(region: regions[i]),
+      ),
+    );
+  }
+}
+
+class _SavedRegionCard extends ConsumerWidget {
+  const _SavedRegionCard({required this.region});
+  final RegionInfo region;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved = ref.watch(regionSavedCountProvider(region.generationId));
+    return RegionCard(
+      region: region,
+      saved: saved.value ?? 0,
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => RegionScreen(region: region)),
       ),
     );
   }
