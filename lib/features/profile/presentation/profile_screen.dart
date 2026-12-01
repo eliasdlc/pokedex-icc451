@@ -1,41 +1,55 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/app_tokens.dart';
 import '../../../shared/l10n_x.dart';
 import '../../../shared/widgets/pokedex_header.dart';
-import '../../../shared/widgets/state_message.dart';
+import '../../games/presentation/games_providers.dart';
 import '../../settings/presentation/settings_screen.dart';
+import 'achievement_tile.dart';
+import 'profile_providers.dart';
+import 'trainer_card.dart';
 
-/// PROVISIONAL hasta la Etapa 5: allí se reemplaza por la Ficha de
-/// entrenador y los logros. Solo trae lo que la Etapa 4 necesita: la tecla
-/// que abre Ajustes (y desde ahí el Laboratorio de la defensa).
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    void openSettings() => Navigator.push(
-      context,
-      MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-    );
+    final profile = ref.watch(trainerProfileProvider);
+    final achievements = ref.watch(achievementsProvider).value ?? const [];
     return Scaffold(
       appBar: PokedexHeader(
         title: l10n.baseNavProfile,
+        detail: profile.name,
         actions: [
           HeaderKey(
             icon: HeaderIcon.settings,
             tooltip: l10n.navSettings,
-            onPressed: openSettings,
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+            ),
           ),
         ],
       ),
-      // PA-15: explica qué vendrá y ofrece lo que ya funciona.
-      body: StateMessage(
-        icon: Icons.badge_outlined,
-        title: l10n.soonTitle,
-        body: l10n.profileSoonBody,
-        actionLabel: l10n.openSettings,
-        action: openSettings,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          Gaps.screen,
+          Gaps.screen,
+          Gaps.screen,
+          Gaps.navClearance,
+        ),
+        children: [
+          Center(child: TrainerCard(profile: profile)),
+          const SizedBox(height: Gaps.section),
+          Text(l10n.achievementsTitle, style: context.text.titleMedium),
+          const SizedBox(height: Gaps.sibling),
+          for (final progress in achievements) ...[
+            AchievementTile(progress: progress),
+            const SizedBox(height: Gaps.sibling),
+          ],
+        ],
       ),
     );
   }
