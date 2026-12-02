@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/di/providers.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/audio/sound_effects.dart';
+import '../../../core/connectivity/connectivity_state.dart';
 import '../../../shared/l10n_x.dart';
 import '../../../shared/layout/wide_layout.dart';
 import '../../../shared/widgets/choice_pill.dart';
@@ -63,7 +64,11 @@ class _TeamPickerScreenState extends ConsumerState<TeamPickerScreen> {
     ];
   }
 
-  Future<void> _pick(PokemonSummary p, Set<int> detailed) async {
+  Future<void> _pick(
+    PokemonSummary p,
+    Set<int> detailed, {
+    required bool canDownload,
+  }) async {
     final l10n = context.l10n;
     final name = p.localizedName(context.languageCode);
     final messenger = ScaffoldMessenger.of(context);
@@ -75,6 +80,13 @@ class _TeamPickerScreenState extends ConsumerState<TeamPickerScreen> {
       return;
     }
     if (team.any((m) => m.pokemonId == p.id) || _downloading.contains(p.id)) {
+      return;
+    }
+    // Sin servicio la descarga no puede llegar: avisa ya en vez de esperar.
+    if (!detailed.contains(p.id) && !canDownload) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.teamNeedsConnection(name))),
+      );
       return;
     }
     if (!detailed.contains(p.id)) {
@@ -118,6 +130,11 @@ class _TeamPickerScreenState extends ConsumerState<TeamPickerScreen> {
     final all = ref.watch(pickerCatalogProvider).value ?? const [];
     final detailed = ref.watch(detailedIdsProvider).value ?? const <int>{};
     final team = ref.watch(teamProvider).value ?? const <TeamMember>[];
+    final availability =
+        ref.watch(availabilityProvider).value ?? ServiceAvailability.checking;
+    final canDownload =
+        availability != ServiceAvailability.offline &&
+        availability != ServiceAvailability.serviceUnavailable;
     final inTeam = {for (final m in team) m.pokemonId};
     final types = ref.watch(typesProvider).value ?? const <PokeType>[];
     final generations = ref.watch(generationsProvider).value ?? const [];
@@ -178,7 +195,9 @@ class _TeamPickerScreenState extends ConsumerState<TeamPickerScreen> {
                   inTeam: inTeam.contains(p.id),
                   hasDetail: detailed.contains(p.id),
                   downloading: _downloading.contains(p.id),
-                  onTap: () => unawaited(_pick(p, detailed)),
+                  canDownload: canDownload,
+                  onTap: () =>
+                      unawaited(_pick(p, detailed, canDownload: canDownload)),
                 );
               },
             ),
@@ -305,6 +324,7 @@ class _PickRow extends StatelessWidget {
     required this.inTeam,
     required this.hasDetail,
     required this.downloading,
+    required this.canDownload,
     required this.onTap,
   });
 
@@ -312,6 +332,7 @@ class _PickRow extends StatelessWidget {
   final bool inTeam;
   final bool hasDetail;
   final bool downloading;
+  final bool canDownload;
   final VoidCallback onTap;
 
   @override
@@ -323,7 +344,9 @@ class _PickRow extends StatelessWidget {
         ? l10n.teamInTeam
         : hasDetail
         ? null
-        : l10n.teamNeedsDownload;
+        : canDownload
+        ? l10n.teamNeedsDownload
+        : l10n.teamOfflineRow;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -384,7 +407,9 @@ class _PickRow extends StatelessWidget {
                             ? Icons.check_circle
                             : hasDetail
                             ? Icons.add_circle_outline
-                            : Icons.cloud_download_outlined,
+                            : canDownload
+                            ? Icons.cloud_download_outlined
+                            : Icons.cloud_off_outlined,
                         color: inTeam ? t.success : t.mute,
                       ),
                   ],

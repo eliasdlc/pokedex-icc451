@@ -685,5 +685,14 @@
   "evolutionStageNext": "Next stage",
   "battleYourTeam": "Your team",
   "battleRivalUnseen": "Rival Pokémon you have not seen yet",
-  "battleRivalTeam": "{name}'s team"
+  "battleRivalTeam": "{name}'s team",
+  "teamOfflineRow": "No details and no connection: cannot download now.",
+  "teamNeedsConnection": "{name} needs a connection to download. Pick one you already opened or go online.",
+  "@teamNeedsConnection": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

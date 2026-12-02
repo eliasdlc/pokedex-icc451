@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/audio/sound_effects.dart';
+import 'package:pokedex/core/connectivity/connectivity_state.dart';
 import 'package:pokedex/features/games/domain/battle_items.dart';
 import 'package:pokedex/features/games/domain/team.dart';
 import 'package:pokedex/features/games/presentation/battle_arena_screen.dart';
@@ -409,6 +410,7 @@ void main() {
       WidgetTester tester, {
       Set<int> detailed = const {1, 2},
       bool arrives = true,
+      ServiceAvailability availability = ServiceAvailability.online,
       FakeGame? game,
     }) async {
       _phone(tester);
@@ -419,6 +421,7 @@ void main() {
           pool: _pool,
           repo: repo,
           syncArrives: arrives,
+          availability: availability,
           game: game,
         ),
       );
@@ -494,6 +497,30 @@ void main() {
         find.text('No se pudo descargar a Poke 4. Revisa tu conexión.'),
         findsOneWidget,
       );
+      expect(game.team, isEmpty);
+    });
+
+    testWidgets('sin servicio apaga la nube y avisa sin intentar descargar', (
+      tester,
+    ) async {
+      final game = FakeGame();
+      final repo = await open(
+        tester,
+        game: game,
+        availability: ServiceAvailability.offline,
+      );
+      expect(find.byIcon(Icons.cloud_off_outlined), findsNWidgets(2));
+      expect(find.byIcon(Icons.cloud_download_outlined), findsNothing);
+      await tester.tap(find.text('Poke 3'));
+      await tester.pump();
+      expect(
+        find.text(
+          'Poke 3 necesita conexión para descargarse. '
+          'Elige uno que ya abriste o conéctate.',
+        ),
+        findsOneWidget,
+      );
+      expect(repo.detailed, isNot(contains(3)));
       expect(game.team, isEmpty);
     });
 

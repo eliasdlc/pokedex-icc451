@@ -1649,4 +1649,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String battleRivalTeam(String name) {
     return 'Equipo de $name';
   }
+
+  @override
+  String get teamOfflineRow =>
+      'Sin detalle y sin conexión: no se puede descargar ahora.';
+
+  @override
+  String teamNeedsConnection(String name) {
+    return '$name necesita conexión para descargarse. Elige uno que ya abriste o conéctate.';
+  }
 }
