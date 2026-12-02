@@ -2791,6 +2791,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Equipo de {name}'**
   String battleRivalTeam(String name);
+
+  /// No description provided for @teamOfflineRow.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin detalle y sin conexión: no se puede descargar ahora.'**
+  String get teamOfflineRow;
+
+  /// No description provided for @teamNeedsConnection.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} necesita conexión para descargarse. Elige uno que ya abriste o conéctate.'**
+  String teamNeedsConnection(String name);
 }
 
 class _AppLocalizationsDelegate

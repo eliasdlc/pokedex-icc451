@@ -192,6 +192,7 @@ Widget host(
   FakeSound? sound,
   FakeRepo? repo,
   bool syncArrives = true,
+  ServiceAvailability availability = ServiceAvailability.online,
   int seed = 1,
   List<Override> extra = const [],
   File? Function(({Uri url, MediaKind kind}) request)? media,
@@ -201,6 +202,7 @@ Widget host(
   final List<Override> overrides = [
     ...env.overrides,
     indicatorProvider.overrideWithValue(_indicator),
+    availabilityProvider.overrideWith((ref) => Stream.value(availability)),
     pokedexRepositoryProvider.overrideWithValue(fake),
     syncServiceProvider.overrideWithValue(FakeSync(fake, arrives: syncArrives)),
     battleRandomProvider.overrideWithValue(Random(seed)),

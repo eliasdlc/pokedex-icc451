@@ -57,7 +57,7 @@ Pruebas y calidad:
 ```bash
 flutter analyze                                    # No issues found!
 dart format --output=none --set-exit-if-changed lib test
-flutter test --exclude-tags live                   # 255 pruebas: dominio, datos, widgets, juegos, perfil y capas
+flutter test --exclude-tags live                   # 383 pruebas: dominio, datos, widgets, juegos, perfil, horizontal y capas
 flutter test --exclude-tags live --coverage        # genera coverage/lcov.info
 flutter test --tags live --run-skipped test/live   # 7 pruebas contra PokéAPI real
 ```
@@ -122,9 +122,10 @@ lib/
     home_tab.dart                 pestaña visible (la ficha puede llevar al catálogo)
     theme/                        AppTokens (roles de color), tipografías, paleta de tipos
   core/
+    audio/                        SoundEffects: efectos 8-bit de la trivia y las batallas
     config/app_config.dart        todos los tiempos y límites citables
     connectivity/                 ServiceAvailability, SyncState, composeIndicator
-    database/                     AppDatabase (Drift, esquema 3 y sus migraciones) y tables.dart
+    database/                     AppDatabase (Drift, esquema 4 y sus migraciones) y tables.dart
     error/failures.dart           fallos de dominio (clase sellada)
     media/                        MediaCache: gritos guardados en el dispositivo
     network/                      ConnectivityMonitor, retryWithBackoff, ApiFailureSimulator
@@ -136,11 +137,12 @@ lib/
                                   images (FileImageStore), sync (SyncEngine), repositories
       presentation/               catálogo, detalle, favoritos
     games/
-      domain/                     TriviaEngine, BattleEngine, logros, contrato GamificationRepository
+      domain/                     TriviaEngine, BattleEngine, BattleSession, equipo, objetos,
+                                  modos (torneo y Liga), logros, contrato GamificationRepository
       data/                       DriftGamificationRepository
-      presentation/               jugar, trivia, batalla
+      presentation/               jugar, trivia, batalla, arena, mi equipo y su selector
     profile/
-      domain/                     TrainerProfile (rango por logros)
+      domain/                     TrainerProfile (rango por logros), TrainerIdentity (nombre y personaje)
       presentation/               Perfil, Ficha de entrenador y logros
     regions/
       domain/                     RegionInfo
@@ -149,7 +151,8 @@ lib/
       domain/                     contrato DebugConsole (consola SQL del Laboratorio)
       data/                       DriftDebugConsole
       presentation/               ajustes y Laboratorio
-  shared/                         cabecera con luces de conexión, teclas, barra Pokébola, imagen con respaldo, chips de tipo
+  shared/                         cabecera con luces de conexión, teclas, barra Pokébola, imagen con respaldo, chips de tipo,
+                                  layout/ para el modo horizontal
 ```
 
 ## 7. Estrategia offline first
@@ -168,6 +171,12 @@ lib/
    descripción) y el arte oficial.
 5. Datos del usuario (favoritos, puntuaciones, logros, batallas, ajustes) viven
    solo en local: PokéAPI es de solo lectura y la sincronización nunca los toca.
+6. Online preference: con servicio, la app prefiere datos frescos sin bloquear
+   la navegación. La interfaz sigue leyendo solo de Drift; lo que cambia es
+   cuándo se refresca la base: al abrir la app, al volver la red (sin tocar
+   nada), al abrir una ficha guardada hace más de una hora y cuando un registro
+   vence su vigencia de 7 días. Sin servicio no se pide nada y se muestra la
+   copia local con su origen y su última sincronización en el indicador.
 
 ## 8. Uso de GraphQL y estrategia de paginación
 
@@ -240,12 +249,12 @@ Unidireccional (PokéAPI a la base local), en segundo plano, en
 ## 10. Persistencia local
 
 SQLite con Drift, archivo `pokedex.sqlite`, modo WAL (se lee mientras la
-sincronización escribe). 17 tablas:
+sincronización escribe). 19 tablas:
 
 | Grupo | Tablas |
 |---|---|
 | Catálogo y detalle (de la API) | `pokemon`, `poke_types`, `pokemon_types`, `type_efficacy`, `generations`, `version_groups`, `abilities`, `pokemon_abilities`, `moves`, `pokemon_moves`, `evolutions` |
-| Datos del usuario (solo locales) | `favorites`, `trivia_scores`, `achievements`, `battle_records`, `app_settings` |
+| Datos del usuario (solo locales) | `favorites`, `trivia_scores`, `achievements`, `battle_records`, `team_slots`, `league_wins`, `app_settings` |
 | Metadatos | `sync_meta` (recurso, última sincronización, hash, estado `ok`/`stale`/`error`, intentos, último error) |
 
 Las formas de una especie (Raichu de Alola, Mega Charizard X) son filas de
@@ -267,7 +276,7 @@ distinto en cada juego.
 | `idx_pokemon_moves_version` | `pokemon_id, version_group_id` | movimientos de la versión elegida |
 | `idx_evolutions_chain` | `chain_id` | cadena evolutiva de la ficha |
 
-Migraciones del esquema local (PS-10): `schemaVersion` es 3. Quien instala por
+Migraciones del esquema local (PS-10): `schemaVersion` es 4. Quien instala por
 primera vez pasa por `onCreate`; quien tenía una versión anterior pasa por
 `onUpgrade`, paso a paso (ADR-006):
 
@@ -280,10 +289,14 @@ primera vez pasa por `onCreate`; quien tenía una versión anterior pasa por
 * De 2 a 3: agrega `name_ja` y vence los `pokemon:%` sin huella, para que la
   revalidación siguiente llene el nombre japonés sin que el vigilante los tome
   por alterados.
+* De 3 a 4: crea `team_slots` (mi equipo de batalla, hasta 6 lugares con su
+  objeto) y `league_wins` (una fila por Liga ganada), las dos vacías.
 
 Ninguna toca favoritos, trivia, logros ni batallas. La migración de 2 a 3 tiene
 prueba automática (`test/data/name_ja_test.dart`): conserva la fila y el
-favorito y la revalidación llena la columna nueva.
+favorito y la revalidación llena la columna nueva. La de 3 a 4 también
+(`test/data/schema_v4_test.dart`): crea las dos tablas vacías, conserva el
+catálogo y el favorito, y después guarda el equipo y la Liga.
 
 Imágenes: archivos en la carpeta de soporte de la app (`images/sprite/<id>.png`,
 `images/artwork/<id>.png`) con su ruta en `pokemon.sprite_file` y
@@ -357,13 +370,29 @@ Del enunciado, además del catálogo, la ficha básica y los favoritos:
 
 Propias (creatividad):
 
-* Batallas por turnos a nivel 50 con datos locales: fórmula de daño de la
-  quinta generación, STAB (bonificación por usar un movimiento del mismo tipo,
-  x1.5), efectividad de tipos desde la base, crítico 1/24 con x1.5 (la regla de
-  la sexta generación en adelante), rival que elige el movimiento con mayor daño
-  esperado y un registro que dice cuánto daño hizo cada ataque.
-* Regiones: una tarjeta por región y una pantalla con sus Pokémon, su búsqueda
-  y cuántos tienes guardados de esa región, todo desde la base local.
+* Batallas por turnos con datos locales: combate rápido, de equipo (hasta 6),
+  torneo de 3 rondas y Liga Pokémon (Alto Mando de 4 y Campeón, sin curación
+  entre combates). Dificultad Fácil, Normal y Difícil: el rival va del nivel 45
+  al 55, y en Difícil cambia de Pokémon y usa Hiperpoción. Mochila (Poción,
+  Superpoción, Hiperpoción, Revivir, Restaurar todo) y objetos equipables
+  (Baya Aranja, Baya Zidra, Restos, Banda Focus, Banda Elección). Fórmula de
+  daño de la serie principal a cualquier nivel, STAB, efectividad desde la
+  base y crítico 1/24. Motor en Dart puro, probado con semilla fija.
+* Mi equipo: se guarda en la base (esquema 4). El selector busca y filtra por
+  tipo y generación entre todos los Pokémon del catálogo local; elegir uno sin
+  detalle lo descarga a la base con servicio, y sin servicio se avisa.
+* Regiones con el mapa de cada región como cabecera, empaquetado en la app
+  (se ve sin red) y ampliable a pantalla completa.
+* Entrenador: nombre y personaje elegidos en el onboarding y editables en
+  Perfil; la Ficha y la comparación de tamaño usan el sprite elegido, a escala
+  real (1,6 m contra la altura del Pokémon).
+* Sonido: efectos 8-bit originales generados por un script propio y gritos de
+  PokéAPI cacheados en el dispositivo, en la trivia y las batallas, con su
+  ajuste para apagarlos.
+* Filtros y orden en una sola hoja, abierta por un botón junto a la búsqueda.
+* Modo horizontal: la Pokédex acostada, con la rueda de entradas, el Pokémon en
+  su hábitat, las secciones como teclas en la cabecera, la cadena de evolución
+  a lo ancho y combates a pantalla completa donde el rival se revela al salir.
 * Perfil: Ficha de entrenador con rango en estrellas según los logros (con 8
   logros, 3 dan una estrella, 6 dos y 8 tres), logros con su fecha y progreso
   por región.
@@ -406,7 +435,10 @@ Propias (creatividad):
 * El inspector principal es la consola SQL del Laboratorio. El respaldo
   probado (copiar la base con `run-as` y consultarla con `sqlite3` en la
   laptop) es de solo lectura.
-* No hay mapa ilustrado de regiones (RF-COM-07, recomendado).
+* Para combatir con un Pokémon hace falta su detalle (movimientos) en la base.
+  Sin servicio, el selector de equipo solo deja elegir los que ya lo tienen.
+* Los mapas de regiones y los sprites de entrenador son arte de Nintendo y Game
+  Freak, usado con fines académicos (ver créditos).
 
 ## 14. Código de terceros y uso de IA
 
