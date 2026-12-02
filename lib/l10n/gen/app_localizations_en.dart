@@ -1179,4 +1179,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trainerSave => 'Save';
+
+  @override
+  String regionMapOpen(String region) {
+    return 'Open the $region map full screen';
+  }
+
+  @override
+  String regionMapLabel(String region) {
+    return 'Map of $region';
+  }
+
+  @override
+  String get regionMapClose => 'Close map';
 }

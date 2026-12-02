@@ -12,6 +12,8 @@ import 'package:pokedex/features/pokedex/domain/entities/art_sources.dart';
 import 'package:pokedex/features/profile/domain/trainer_profile.dart';
 import 'package:pokedex/features/profile/presentation/profile_screen.dart';
 import 'package:pokedex/features/profile/presentation/trainer_card.dart';
+import 'package:pokedex/features/regions/presentation/region_card.dart';
+import 'package:pokedex/features/regions/presentation/region_map.dart';
 import 'package:pokedex/features/regions/presentation/region_screen.dart';
 import 'package:pokedex/features/regions/presentation/regions_screen.dart';
 import 'package:pokedex/features/regions/domain/region_info.dart';
@@ -367,6 +369,37 @@ void main() {
       await _settle(tester);
       expect(find.text('Poke 6'), findsOneWidget);
       expect(find.text('Poke 3'), findsNothing);
+    });
+
+    _test('el mapa encabeza la región y se abre a pantalla completa', (
+      tester,
+    ) async {
+      await _pump(tester, RegionScreen(region: regions[0]));
+      final header = find.byType(RegionMapHeader);
+      expect(header, findsOneWidget);
+      expect(
+        tester.getTopLeft(header).dy,
+        lessThan(tester.getTopLeft(find.byType(RegionCard)).dy),
+      );
+      expect(
+        find.bySemanticsLabel('Ver el mapa de Kanto a pantalla completa'),
+        findsOneWidget,
+      );
+
+      await tester.tap(header);
+      await _settle(tester);
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+      // El visor ocupa la pantalla, no el tamaño de la tecla de cerrar.
+      expect(
+        tester.getSize(find.byType(InteractiveViewer)),
+        const Size(393, 1400),
+      );
+      expect(find.bySemanticsLabel('Mapa de Kanto'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Cerrar mapa'));
+      await _settle(tester);
+      expect(find.byType(InteractiveViewer), findsNothing);
+      expect(find.byType(RegionScreen), findsOneWidget);
     });
 
     _test('sin Pokémon guardados la región lo dice', (tester) async {
