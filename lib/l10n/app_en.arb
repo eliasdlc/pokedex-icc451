@@ -315,5 +315,17 @@
   "filterTitle": "Filters",
   "filterTypesSection": "Types",
   "filterButton": "Filters and sort",
-  "filterButtonActive": "{count, plural, =1{Filters and sort, 1 active} other{Filters and sort, {count} active}}"
+  "filterButtonActive": "{count, plural, =1{Filters and sort, 1 active} other{Filters and sort, {count} active}}",
+  "trainerPageTitle": "What's your name?",
+  "trainerPageBody": "Your name and your character appear on your Trainer Card and in each Pokémon's size comparison.",
+  "trainerNameLabel": "Name",
+  "trainerNameHelp": "1 to 12 characters",
+  "trainerCharacterLabel": "Character",
+  "trainerRed": "Red",
+  "trainerHilbert": "Hilbert",
+  "trainerHilda": "Hilda",
+  "trainerDawn": "Dawn",
+  "trainerEdit": "Edit trainer",
+  "trainerEditTitle": "Your trainer",
+  "trainerSave": "Save"
 }

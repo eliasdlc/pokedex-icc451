@@ -806,5 +806,17 @@
         "type": "int"
       }
     }
-  }
+  },
+  "trainerPageTitle": "¿Cómo te llamas?",
+  "trainerPageBody": "Tu nombre y tu personaje salen en la Ficha de entrenador y al comparar el tamaño de cada Pokémon.",
+  "trainerNameLabel": "Nombre",
+  "trainerNameHelp": "De 1 a 12 caracteres",
+  "trainerCharacterLabel": "Personaje",
+  "trainerRed": "Rojo",
+  "trainerHilbert": "Lucho",
+  "trainerHilda": "Liza",
+  "trainerDawn": "Maya",
+  "trainerEdit": "Editar entrenador",
+  "trainerEditTitle": "Tu entrenador",
+  "trainerSave": "Guardar"
 }

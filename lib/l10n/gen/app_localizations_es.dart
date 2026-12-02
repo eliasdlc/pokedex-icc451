@@ -1147,4 +1147,41 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get trainerPageTitle => '¿Cómo te llamas?';
+
+  @override
+  String get trainerPageBody =>
+      'Tu nombre y tu personaje salen en la Ficha de entrenador y al comparar el tamaño de cada Pokémon.';
+
+  @override
+  String get trainerNameLabel => 'Nombre';
+
+  @override
+  String get trainerNameHelp => 'De 1 a 12 caracteres';
+
+  @override
+  String get trainerCharacterLabel => 'Personaje';
+
+  @override
+  String get trainerRed => 'Rojo';
+
+  @override
+  String get trainerHilbert => 'Lucho';
+
+  @override
+  String get trainerHilda => 'Liza';
+
+  @override
+  String get trainerDawn => 'Maya';
+
+  @override
+  String get trainerEdit => 'Editar entrenador';
+
+  @override
+  String get trainerEditTitle => 'Tu entrenador';
+
+  @override
+  String get trainerSave => 'Guardar';
 }

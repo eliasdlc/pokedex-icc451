@@ -1993,6 +1993,78 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'{count, plural, =1{Filtros y orden, 1 activo} other{Filtros y orden, {count} activos}}'**
   String filterButtonActive(int count);
+
+  /// No description provided for @trainerPageTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cómo te llamas?'**
+  String get trainerPageTitle;
+
+  /// No description provided for @trainerPageBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu nombre y tu personaje salen en la Ficha de entrenador y al comparar el tamaño de cada Pokémon.'**
+  String get trainerPageBody;
+
+  /// No description provided for @trainerNameLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get trainerNameLabel;
+
+  /// No description provided for @trainerNameHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'De 1 a 12 caracteres'**
+  String get trainerNameHelp;
+
+  /// No description provided for @trainerCharacterLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Personaje'**
+  String get trainerCharacterLabel;
+
+  /// No description provided for @trainerRed.
+  ///
+  /// In es, this message translates to:
+  /// **'Rojo'**
+  String get trainerRed;
+
+  /// No description provided for @trainerHilbert.
+  ///
+  /// In es, this message translates to:
+  /// **'Lucho'**
+  String get trainerHilbert;
+
+  /// No description provided for @trainerHilda.
+  ///
+  /// In es, this message translates to:
+  /// **'Liza'**
+  String get trainerHilda;
+
+  /// No description provided for @trainerDawn.
+  ///
+  /// In es, this message translates to:
+  /// **'Maya'**
+  String get trainerDawn;
+
+  /// No description provided for @trainerEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar entrenador'**
+  String get trainerEdit;
+
+  /// No description provided for @trainerEditTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu entrenador'**
+  String get trainerEditTitle;
+
+  /// No description provided for @trainerSave.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get trainerSave;
 }
 
 class _AppLocalizationsDelegate
