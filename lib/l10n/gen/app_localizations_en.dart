@@ -1593,4 +1593,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamInTeam => 'Already in your team';
+
+  @override
+  String entryNumber(String number) {
+    return 'Entry No. $number';
+  }
+
+  @override
+  String get entryPrevious => 'Previous';
+
+  @override
+  String get entryNext => 'Next';
+
+  @override
+  String get entrySearch => 'Search';
+
+  @override
+  String get entryDetail => 'Details';
+
+  @override
+  String get evolutionChainOpen => 'See the whole chain';
+
+  @override
+  String evolutionChainOf(String name) {
+    return '$name\'s evolutions';
+  }
+
+  @override
+  String evolutionChainStep(String from, String to, String how) {
+    return '$from evolves into $to: $how.';
+  }
+
+  @override
+  String evolutionChainFirst(String name) {
+    return '$name is the first stage of its chain.';
+  }
+
+  @override
+  String get evolutionStagePrevious => 'Previous stage';
+
+  @override
+  String get evolutionStageNext => 'Next stage';
+
+  @override
+  String get battleYourTeam => 'Your team';
+
+  @override
+  String get battleRivalUnseen => 'Rival Pokémon you have not seen yet';
+
+  @override
+  String battleRivalTeam(String name) {
+    return '$name\'s team';
+  }
 }

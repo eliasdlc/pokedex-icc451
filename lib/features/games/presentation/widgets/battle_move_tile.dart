@@ -18,10 +18,16 @@ class BattleMoveTile extends StatelessWidget {
     required this.immune,
     required this.enabled,
     required this.onTap,
+    this.compact = false,
   });
 
   /// Alto de la tecla sin su canto.
   static const height = 64.0;
+
+  /// Acostada: dos filas de ataques caben bajo el campo con el diálogo al lado.
+  static const compactHeight = 44.0;
+
+  final bool compact;
 
   final BattleMove move;
   final int ppLeft;
@@ -47,7 +53,7 @@ class BattleMoveTile extends StatelessWidget {
     return PokedexKey.custom(
       fill: fill,
       outline: immune ? t.ln2 : shell.trazo,
-      height: height,
+      height: compact ? compactHeight : height,
       semanticLabel: immune
           ? l10n.gamesBattleMoveImmuneSemantics(move.name, typeName)
           : l10n.gamesBattleMoveSemantics(move.name, typeName, move.power),
@@ -61,12 +67,12 @@ class BattleMoveTile extends StatelessWidget {
               top: -8,
               child: TypeIcon(
                 slug: slug,
-                size: 64,
+                size: compact ? 48 : 64,
                 color: ink.withValues(alpha: 0.2),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
+              padding: EdgeInsets.symmetric(vertical: compact ? 2 : 7),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -75,7 +81,7 @@ class BattleMoveTile extends StatelessWidget {
                     move.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: style.copyWith(fontSize: 18),
+                    style: style.copyWith(fontSize: compact ? 15 : 18),
                   ),
                   Row(
                     children: [
@@ -83,7 +89,7 @@ class BattleMoveTile extends StatelessWidget {
                         child: Text(
                           l10n.gamesBattlePp(ppLeft, move.pp),
                           maxLines: 1,
-                          style: style.copyWith(fontSize: 13),
+                          style: style.copyWith(fontSize: compact ? 11 : 13),
                         ),
                       ),
                       DecoratedBox(
@@ -92,11 +98,13 @@ class BattleMoveTile extends StatelessWidget {
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(6, 1, 6, 2),
+                          padding: compact
+                              ? const EdgeInsets.fromLTRB(5, 0, 5, 1)
+                              : const EdgeInsets.fromLTRB(6, 1, 6, 2),
                           child: Text(
                             tag,
                             style: style.copyWith(
-                              fontSize: 12,
+                              fontSize: compact ? 10 : 12,
                               color: immune ? t.sf : Colors.white,
                             ),
                           ),

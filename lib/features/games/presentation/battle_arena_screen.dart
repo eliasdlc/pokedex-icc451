@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/di/providers.dart';
 import '../../../app/theme/app_tokens.dart';
+import '../../../app/theme/shell_tokens.dart';
 import '../../../core/audio/sound_effects.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../shared/l10n_x.dart';
+import '../../../shared/layout/wide_layout.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../../shared/widgets/pokedex_key.dart';
 import '../../../shared/widgets/state_message.dart';
@@ -22,9 +24,13 @@ import 'battle_labels.dart';
 import 'games_providers.dart';
 import 'widgets/battle_action_menu.dart';
 import 'widgets/battle_dialog.dart';
+import 'widgets/battle_hp_box.dart';
 import 'widgets/battle_move_tile.dart';
+import 'widgets/battle_roster.dart';
 import 'widgets/battle_scene.dart';
+import 'widgets/battle_sprite.dart';
 import 'widgets/battle_team_list.dart';
+import 'widgets/grass_platform.dart';
 
 enum _Panel { menu, moves, bag, bagTarget, switchTo, replace }
 
@@ -57,6 +63,9 @@ class _BattleArenaScreenState extends ConsumerState<BattleArenaScreen> {
   Battler? _shownPlayer;
   Battler? _shownRival;
   final _shownHp = <Battler, int>{};
+
+  /// Rivales que ya salieron al campo en esta etapa; el resto es una Pokébola.
+  final _seenRivals = <Battler>{};
   int _playerHits = 0;
   int _rivalHits = 0;
 
@@ -126,6 +135,9 @@ class _BattleArenaScreenState extends ConsumerState<BattleArenaScreen> {
       _session = session;
       _shownPlayer = me.current;
       _shownRival = session.rival.current;
+      _seenRivals
+        ..clear()
+        ..add(session.rival.current);
       _shownHp
         ..clear()
         ..addAll({
@@ -178,6 +190,7 @@ class _BattleArenaScreenState extends ConsumerState<BattleArenaScreen> {
             _shownPlayer = e.battler;
           } else {
             _shownRival = e.battler;
+            _seenRivals.add(e.battler);
           }
         });
         unawaited(playCry(ref, e.battler.detail.summary));
@@ -262,6 +275,7 @@ class _BattleArenaScreenState extends ConsumerState<BattleArenaScreen> {
             _shownPlayer = e.to;
           } else {
             _shownRival = e.to;
+            _seenRivals.add(e.to);
           }
         });
         unawaited(playCry(ref, e.to.detail.summary));
@@ -429,37 +443,429 @@ class _BattleArenaScreenState extends ConsumerState<BattleArenaScreen> {
     final message =
         _message ??
         l10n.battleYourTurn(player.detail.summary.localizedName(lang));
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          BattleScene(
-            player: player,
-            rival: rival,
-            playerHits: _playerHits,
-            rivalHits: _rivalHits,
-            playerHp: _shownHp[player],
-            rivalHp: _shownHp[rival],
-            reduceMotion: reduceMotion,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Gaps.screen),
+    final scene = BattleScene(
+      player: player,
+      rival: rival,
+      playerHits: _playerHits,
+      rivalHits: _rivalHits,
+      playerHp: _shownHp[player],
+      rivalHp: _shownHp[rival],
+      reduceMotion: reduceMotion,
+    );
+    final pad = MediaQuery.paddingOf(context);
+    final actions = Column(
+      children: [
+        BattleDialog(
+          message: message,
+          reduceMotion: reduceMotion,
+          showArrow: _busy,
+        ),
+        const SizedBox(height: Gaps.sibling),
+        if (_stageWon != null) _result(context) else _controls(context),
+        SizedBox(height: pad.bottom + Gaps.section),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (!WideLayout.fits(box)) {
+          return SingleChildScrollView(
             child: Column(
               children: [
-                BattleDialog(
-                  message: message,
-                  reduceMotion: reduceMotion,
-                  showArrow: _busy,
-                ),
-                const SizedBox(height: Gaps.sibling),
-                if (_stageWon != null) _result(context) else _controls(context),
-                SizedBox(
-                  height: MediaQuery.paddingOf(context).bottom + Gaps.section,
+                scene,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Gaps.screen),
+                  child: actions,
                 ),
               ],
             ),
+          );
+        }
+        return _landscape(
+          context,
+          player: player,
+          rival: rival,
+          message: _message ?? _prompt(l10n) ?? message,
+          reduceMotion: reduceMotion,
+        );
+      },
+    );
+  }
+
+  /// Acostado el título de cada panel lo dice el diálogo: no hay sitio para otro rótulo.
+  String? _prompt(AppLocalizations l10n) {
+    if (_busy || _stageWon != null) return null;
+    return switch (_panel) {
+      _Panel.bag => l10n.battleBagTitle,
+      _Panel.bagTarget => l10n.battleBagChooseTarget,
+      _Panel.switchTo => l10n.battleSwitchTitle,
+      _ => null,
+    };
+  }
+
+  /// El campo llena la pantalla bajo la cabecera. Arriba, los dos equipos en las
+  /// esquinas; abajo, el diálogo a la izquierda y las teclas al aire a la derecha.
+  Widget _landscape(
+    BuildContext context, {
+    required Battler player,
+    required Battler rival,
+    required String message,
+    required bool reduceMotion,
+  }) {
+    final l10n = context.l10n;
+    final session = _session!;
+    final me = session.player;
+    final pad = MediaQuery.paddingOf(context);
+    final left = pad.left + Gaps.sibling;
+    final right = pad.right + Gaps.sibling;
+    // Dos filas de teclas de 48 con 8 de aire: lo que ocupa la banda de abajo.
+    const band = 104.0;
+    final fieldBottom = pad.bottom + band + 8;
+    final picking = switch (_panel) {
+      _Panel.switchTo => (int i) => !me.team[i].fainted && i != me.active,
+      _Panel.replace => (int i) => !me.team[i].fainted,
+      _Panel.bagTarget => (int i) => session.canUse(me, _pendingItem!, i),
+      _ => null,
+    };
+    final pick = _busy || _stageWon != null ? null : picking;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Image.asset(
+            'assets/battle/bg-meadow.png',
+            fit: BoxFit.cover,
+            alignment: Alignment.bottomCenter,
+            filterQuality: FilterQuality.none,
+            isAntiAlias: false,
+            excludeFromSemantics: true,
           ),
+        ),
+        Positioned(
+          left: left + BattleRoster.width + Gaps.sibling,
+          right: right + BattleRoster.width + Gaps.sibling,
+          top: 0,
+          bottom: fieldBottom,
+          child: _field(player, rival, reduceMotion),
+        ),
+        Positioned(
+          left: left,
+          top: Gaps.sibling,
+          width: BattleRoster.width,
+          child: BattleRoster(
+            title: l10n.battleYourTeam,
+            slots: [
+              for (var i = 0; i < me.team.length; i++)
+                (
+                  pokemon: me.team[i].detail.summary,
+                  hp: _shownHp[me.team[i]] ?? me.team[i].hp,
+                  maxHp: me.team[i].maxHp,
+                  active: me.team[i] == player,
+                ),
+            ],
+            enabled: pick,
+            onTap: pick == null ? null : _pickFromRoster,
+          ),
+        ),
+        Positioned(
+          right: right,
+          top: Gaps.sibling,
+          width: BattleRoster.width,
+          child: BattleRoster(
+            title: l10n.battleRivalTeam(_run.current.name),
+            slots: [
+              for (final b in session.rival.team)
+                (
+                  pokemon: _seenRivals.contains(b) ? b.detail.summary : null,
+                  hp: _shownHp[b] ?? b.hp,
+                  maxHp: b.maxHp,
+                  active: b == rival,
+                ),
+            ],
+          ),
+        ),
+        Positioned(
+          left: left,
+          right: right + WideLayout.actionColumn + Gaps.sibling,
+          bottom: pad.bottom,
+          child: BattleDialog(
+            message: message,
+            reduceMotion: reduceMotion,
+            showArrow: _busy,
+          ),
+        ),
+        Positioned(
+          right: right,
+          width: WideLayout.actionColumn,
+          bottom: pad.bottom,
+          child: _stageWon != null
+              ? _resultWide(context)
+              : _controlsWide(context),
+        ),
+      ],
+    );
+  }
+
+  /// Las posiciones de la escena vertical, a la escala de un campo de 180 de alto.
+  Widget _field(Battler player, Battler rival, bool reduceMotion) {
+    final lang = context.languageCode;
+    final playerHp = _shownHp[player] ?? player.hp;
+    final rivalHp = _shownHp[rival] ?? rival.hp;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        const Positioned(
+          right: 6,
+          top: 82,
+          child: GrassPlatform(width: 150, height: 36),
+        ),
+        const Positioned(
+          left: -6,
+          bottom: -26,
+          child: GrassPlatform(width: 190, height: 44),
+        ),
+        Positioned(
+          right: 8,
+          top: -14,
+          child: BattleSprite(
+            pokemon: rival.detail.summary,
+            back: false,
+            width: 150,
+            height: 136,
+            hits: _rivalHits,
+            fainted: rivalHp <= 0,
+            reduceMotion: reduceMotion,
+          ),
+        ),
+        // Como en los juegos, la espalda propia se hunde detrás del diálogo.
+        Positioned(
+          left: 0,
+          bottom: -30,
+          child: BattleSprite(
+            pokemon: player.detail.summary,
+            back: true,
+            width: 190,
+            height: 190,
+            hits: _playerHits,
+            fainted: playerHp <= 0,
+            reduceMotion: reduceMotion,
+          ),
+        ),
+        Positioned(
+          left: 0,
+          top: Gaps.sibling,
+          child: BattleHpBox(
+            name: rival.detail.summary.localizedName(lang),
+            level: rival.level,
+            hp: rivalHp,
+            maxHp: rival.maxHp,
+            reduceMotion: reduceMotion,
+          ),
+        ),
+        Positioned(
+          right: 0,
+          bottom: 0,
+          child: BattleHpBox(
+            name: player.detail.summary.localizedName(lang),
+            level: player.level,
+            hp: playerHp,
+            maxHp: player.maxHp,
+            showNumbers: true,
+            reduceMotion: reduceMotion,
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _pickFromRoster(int i) {
+    switch (_panel) {
+      case _Panel.switchTo:
+        unawaited(_act(SwitchAction(i)));
+      case _Panel.replace:
+        unawaited(_replace(i));
+      case _Panel.bagTarget:
+        unawaited(_act(ItemAction(_pendingItem!, i)));
+      case _Panel.menu || _Panel.moves || _Panel.bag:
+        break;
+    }
+  }
+
+  /// Volver, como tecla de la carcasa junto a lo que se está eligiendo.
+  Widget _backKey(_Panel to) => HeaderKey(
+    icon: HeaderIcon.left,
+    tooltip: context.l10n.battleBack,
+    onPressed: () => _go(to),
+  );
+
+  Widget _controlsWide(BuildContext context) {
+    final l10n = context.l10n;
+    final session = _session!;
+    final me = session.player;
+    switch (_panel) {
+      case _Panel.menu:
+        final hasOtherAlive = me.alive.any((i) => i != me.active);
+        final bagUsable = BagItem.values.any(
+          (item) => _targets(item).isNotEmpty,
+        );
+        return BattleActionMenu(
+          onFight: _busy ? null : () => _go(_Panel.moves),
+          onBag: _busy || !bagUsable ? null : () => _go(_Panel.bag),
+          onSwitch: _busy || !hasOtherAlive ? null : () => _go(_Panel.switchTo),
+          onRun: _run.canFlee && !_busy
+              ? () {
+                  playSfx(ref, Sfx.tap);
+                  unawaited(_act(const FleeAction()));
+                }
+              : null,
+          showRun: _run.canFlee,
+          compact: true,
+        );
+      case _Panel.moves:
+        final player = me.current;
+        final rival = session.rival.current;
+        final outOfPp = !player.hasPp;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            _backKey(_Panel.menu),
+            const SizedBox(width: 4),
+            Expanded(
+              child: GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                mainAxisExtent: BattleMoveTile.compactHeight + PokedexKey.depth,
+                padding: EdgeInsets.zero,
+                children: [
+                  for (var i = 0; i < player.moves.length; i++)
+                    BattleMoveTile(
+                      compact: true,
+                      move: player.moves[i],
+                      ppLeft: player.pp[i],
+                      immune:
+                          session.engine.effectiveness(
+                            player.moves[i].type,
+                            rival.types,
+                          ) ==
+                          0,
+                      enabled: !_busy && (player.pp[i] > 0 || outOfPp),
+                      onTap: () => unawaited(_act(MoveAction(i))),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      case _Panel.bag:
+        final t = context.tokens;
+        final items = [
+          for (final item in BagItem.values)
+            if (me.bag.count(item) > 0) item,
+        ];
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            _backKey(_Panel.menu),
+            const SizedBox(width: 4),
+            Expanded(
+              child: GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                mainAxisExtent: BattleMoveTile.compactHeight + PokedexKey.depth,
+                padding: EdgeInsets.zero,
+                children: [
+                  for (final item in items)
+                    PokedexKey.custom(
+                      fill: t.sf,
+                      outline: context.shell.trazo,
+                      height: BattleMoveTile.compactHeight,
+                      semanticLabel:
+                          '${bagItemName(l10n, item)}, '
+                          '${l10n.battleBagCount(me.bag.count(item))}, '
+                          '${bagItemDescription(l10n, item)}',
+                      onPressed: _targets(item).isEmpty
+                          ? null
+                          : () {
+                              playSfx(ref, Sfx.tap);
+                              setState(() {
+                                _pendingItem = item;
+                                _panel = _Panel.bagTarget;
+                              });
+                            },
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              bagItemName(l10n, item),
+                              maxLines: 1,
+                              style: context.text.labelMedium?.copyWith(
+                                color: t.ink,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            l10n.battleBagCount(me.bag.count(item)),
+                            style: context.gameTextSmall.copyWith(
+                              fontSize: 11,
+                              color: t.mute,
+                              height: 1.1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      case _Panel.bagTarget:
+        return Align(
+          alignment: Alignment.bottomRight,
+          child: _backKey(_Panel.bag),
+        );
+      case _Panel.switchTo:
+        return Align(
+          alignment: Alignment.bottomRight,
+          child: _backKey(_Panel.menu),
+        );
+      case _Panel.replace:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Widget _resultWide(BuildContext context) {
+    final l10n = context.l10n;
+    final next = _stageWon! && !_run.isOver && !_fled;
+    return Row(
+      children: [
+        if (next) ...[
+          Expanded(
+            child: PokedexKey(
+              label: l10n.battleContinue,
+              onPressed: () => unawaited(_nextStage()),
+            ),
+          ),
+          const SizedBox(width: 8),
         ],
-      ),
+        Expanded(
+          child: PokedexKey(
+            label: next ? l10n.battleExit : l10n.playAgain,
+            kind: next ? PokedexKeyKind.outline : PokedexKeyKind.primary,
+            onPressed: () {
+              playSfx(ref, Sfx.tap);
+              Navigator.pop(context);
+            },
+          ),
+        ),
+      ],
     );
   }
 

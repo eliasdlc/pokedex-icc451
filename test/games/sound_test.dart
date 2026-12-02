@@ -78,7 +78,8 @@ void main() {
       await tester.pump();
       await tester.tap(find.byType(TriviaOption).first);
       await tester.pump();
-      expect(sound.played.single, anyOf(Sfx.correct, Sfx.wrong));
+      // Si la opción al azar es la correcta, el logro nuevo suena justo después.
+      expect(sound.played.first, anyOf(Sfx.correct, Sfx.wrong));
       await tester.pump(const Duration(milliseconds: 400));
       expect(sound.played, contains(Sfx.reveal));
       await tester.pump(const Duration(milliseconds: 1500));

@@ -36,6 +36,20 @@ void usePhoneSurface(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// El mismo teléfono acostado: barra de estado arriba, cámara a la izquierda.
+void useLandscapeSurface(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(852 * 2, 393 * 2)
+    ..devicePixelRatio = 2
+    ..padding = const FakeViewPadding(left: 32 * 2, top: 24 * 2, bottom: 16 * 2)
+    ..viewPadding = const FakeViewPadding(
+      left: 32 * 2,
+      top: 24 * 2,
+      bottom: 16 * 2,
+    );
+  addTearDown(tester.view.reset);
+}
+
 Widget phoneHost(
   Widget home, {
   Brightness brightness = Brightness.light,

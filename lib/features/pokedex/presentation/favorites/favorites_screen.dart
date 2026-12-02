@@ -5,6 +5,7 @@ import '../../../../app/di/providers.dart';
 import '../../../../app/home_tab.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../shared/l10n_x.dart';
+import '../../../../shared/layout/wide_layout.dart';
 import '../../../../shared/widgets/pokeball_navbar.dart';
 import '../../../../shared/widgets/pokedex_header.dart';
 import '../../../../shared/widgets/state_message.dart';
@@ -12,6 +13,7 @@ import '../../domain/entities/pokemon_summary.dart';
 import '../detail/detail_screen.dart';
 import '../widgets/control_fill.dart';
 import '../widgets/empty_state_view.dart';
+import '../widgets/pokedex_entry_view.dart';
 import '../widgets/pokemon_list_card.dart';
 
 final favoritesProvider = StreamProvider<List<PokemonSummary>>(
@@ -69,6 +71,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final favorites = ref.watch(favoritesProvider);
+    if (WideLayout.of(context)) return _landscape(context, favorites);
     return Scaffold(
       appBar: PokedexHeader(
         title: l10n.favoritesTitle,
@@ -104,9 +107,54 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
             itemCount: list.length,
             itemBuilder: (context, i) => _FavoriteItem(
               pokemon: list[i],
-              onOpen: () => DetailScreen.open(context, list[i].id),
+              onOpen: () {
+                ref
+                    .read(favoritesSelectionProvider.notifier)
+                    .select(list[i].id);
+                DetailScreen.open(context, list[i].id);
+              },
               onRemoved: () => _remove(list[i]),
             ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// La misma entrada del catálogo, con la rueda solo de favoritos y sin buscador.
+  Widget _landscape(
+    BuildContext context,
+    AsyncValue<List<PokemonSummary>> favorites,
+  ) {
+    final l10n = context.l10n;
+    final list = [
+      for (final p in favorites.value ?? const <PokemonSummary>[])
+        if (!_removed.contains(p.id)) p,
+    ];
+    final selected = ref.watch(favoritesSelectionProvider);
+    return Scaffold(
+      appBar: PokedexHeader(
+        title: l10n.favoritesTitle,
+        detail: list.isEmpty
+            ? null
+            : l10n.entryNumber(
+                shownEntry(list, selected).id.toString().padLeft(4, '0'),
+              ),
+      ),
+      body: favorites.when(
+        loading: () => const SizedBox.shrink(),
+        error: (_, _) => StateMessage(
+          icon: Icons.error_outline,
+          title: l10n.errorTitle,
+          body: l10n.errorBody,
+        ),
+        data: (all) {
+          _removed.removeWhere((id) => !all.any((p) => p.id == id));
+          if (list.isEmpty) return _empty(context);
+          return PokedexEntryView(
+            items: list,
+            selection: favoritesSelectionProvider,
+            onFavorite: _remove,
           );
         },
       ),

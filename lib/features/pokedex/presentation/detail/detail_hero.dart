@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,7 +32,11 @@ class DetailHero extends ConsumerStatefulWidget {
     this.playIntro = true,
     this.formName,
     this.badges = const [],
+    this.side = false,
   });
+
+  /// La columna fija de la ficha acostada: sin teclas ni nombre, que van en la cabecera.
+  final bool side;
 
   final PokemonSummary pokemon;
 
@@ -111,6 +117,7 @@ class _DetailHeroState extends ConsumerState<DetailHero>
   @override
   Widget build(BuildContext context) {
     _applyMotion(reducedMotion(context, ref));
+    if (widget.side) return _side(context);
     final t = context.tokens;
     final s = widget.pokemon;
     final lang = context.languageCode;
@@ -250,23 +257,111 @@ class _DetailHeroState extends ConsumerState<DetailHero>
     );
   }
 
+  /// El Pokémon llena el alto entre el selector de arte y los tipos; el brillo
+  /// y la plataforma se escalan con él para guardar las proporciones de Figma.
+  Widget _side(BuildContext context) {
+    final s = widget.pokemon;
+    final hue = typeColor(s.types.first.slug);
+    final pad = MediaQuery.paddingOf(context);
+    return ColoredBox(
+      color: hue,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(pad.left + 12, 12, 12, pad.bottom + 12),
+        child: Column(
+          children: [
+            ArtModeSwitch(
+              selection: widget.selection,
+              available: widget.available,
+              onSelect: widget.onArtSelected,
+              inactiveInk: inkOn(hue),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final size = math.min(
+                    _spriteSize,
+                    math.min(box.maxHeight - 12, box.maxWidth),
+                  );
+                  final k = size / _spriteSize;
+                  return Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      if (s.nameJa != null)
+                        SizedBox(
+                          height: size * 0.47,
+                          child: ExcludeSemantics(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                s.nameJa!,
+                                maxLines: 1,
+                                style: context.japaneseText(
+                                  68,
+                                  Colors.white.withValues(alpha: 0.16),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Transform.scale(scale: k, child: const _Glow()),
+                      // Como en vertical, la plataforma asoma 34 bajo los pies.
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: (box.maxHeight + size) / 2 - 34 * k - 22 * (1 - k),
+                        child: Transform.scale(
+                          scale: k,
+                          child: const _Platform(),
+                        ),
+                      ),
+                      RepaintBoundary(child: _sprite(size)),
+                    ],
+                  );
+                },
+              ),
+            ),
+            if (widget.formName != null)
+              Text(
+                widget.formName!,
+                style: context.text.bodyMedium?.copyWith(color: inkOn(hue)),
+              ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final type in s.types) TypeChip(type),
+                ...widget.badges,
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static const _spriteSize = 236.0;
+
   /// Un solo `AnimatedBuilder` con una traslación: no repinta la imagen.
-  Widget _sprite() {
+  Widget _sprite([double size = _spriteSize]) {
     final reduced = _reduced ?? false;
     final art = PokemonArt(
       url: widget.selection.url,
-      size: 236,
+      size: size,
       summary: widget.pokemon,
       pixelArt: widget.selection.shown == ArtMode.pixel,
     );
     if (reduced) return Center(child: art);
+    final drop = 90 * size / _spriteSize;
     return Center(
       child: AnimatedBuilder(
         animation: Listenable.merge([_drop, _idle]),
         child: art,
         builder: (context, child) {
           // Sale 90 px por encima y rebota hasta su sitio.
-          final fall = (1 - Curves.bounceOut.transform(_drop.value)) * -90;
+          final fall = (1 - Curves.bounceOut.transform(_drop.value)) * -drop;
           final bob = Curves.easeInOut.transform(_idle.value) * -6;
           return Transform.translate(
             offset: Offset(0, fall + bob),

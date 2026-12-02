@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../shared/l10n_x.dart';
+import '../../../shared/layout/wide_layout.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../domain/region_info.dart';
 import 'region_card.dart';
@@ -16,15 +17,21 @@ class RegionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: PokedexHeader(title: context.l10n.regionsTitle),
-      body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(
+      // En horizontal caben dos regiones por fila; en vertical, una.
+      body: GridView.builder(
+        padding: EdgeInsets.fromLTRB(
+          WideLayout.start(context),
           Gaps.screen,
-          Gaps.screen,
-          Gaps.screen,
-          Gaps.navClearance,
+          WideLayout.end(context),
+          WideLayout.navClearance(context),
+        ),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: WideLayout.of(context) ? 2 : 1,
+          mainAxisExtent: RegionCard.height,
+          mainAxisSpacing: Gaps.sibling,
+          crossAxisSpacing: Gaps.sibling,
         ),
         itemCount: regions.length,
-        separatorBuilder: (_, _) => const SizedBox(height: Gaps.sibling),
         itemBuilder: (context, i) => _SavedRegionCard(region: regions[i]),
       ),
     );

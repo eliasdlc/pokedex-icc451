@@ -6,6 +6,7 @@ import '../features/pokedex/presentation/catalog/catalog_screen.dart';
 import '../features/pokedex/presentation/favorites/favorites_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/regions/presentation/regions_screen.dart';
+import '../shared/layout/wide_layout.dart';
 import '../shared/widgets/pokeball_navbar.dart';
 import 'home_tab.dart';
 
@@ -25,10 +26,12 @@ class HomeShell extends ConsumerWidget {
       const FavoritesScreen(),
       const ProfileScreen(),
     ];
+    // Acostado no hay barra: las secciones son teclas de la cabecera.
+    final wide = WideLayout.of(context);
     return Scaffold(
       // La barra flota sobre el cuerpo; cada pestaña recibe su alto como
       // relleno inferior, y así un SnackBar queda encima.
-      extendBody: true,
+      extendBody: !wide,
       body: IndexedStack(
         index: index,
         children: [
@@ -37,10 +40,9 @@ class HomeShell extends ConsumerWidget {
             HeroMode(enabled: i == index, child: screen),
         ],
       ),
-      bottomNavigationBar: PokeballNavbar(
-        current: NavTab.values[index],
-        onSelect: select,
-      ),
+      bottomNavigationBar: wide
+          ? null
+          : PokeballNavbar(current: NavTab.values[index], onSelect: select),
     );
   }
 }

@@ -256,6 +256,44 @@ class _PlayButton extends StatelessWidget {
   }
 }
 
+/// Nombre de cada destino, el mismo para la barra y las teclas de la cabecera.
+String navLabel(BuildContext context, NavTab tab) {
+  final l10n = context.l10n;
+  return switch (tab) {
+    NavTab.pokedex => l10n.navPokedex,
+    NavTab.regions => l10n.regionsTitle,
+    NavTab.play => l10n.navPlay,
+    NavTab.favorites => l10n.navFavorites,
+    NavTab.profile => l10n.baseNavProfile,
+  };
+}
+
+/// El icono del destino fuera de la barra: a color si es la pestaña visible.
+class NavGlyph extends StatelessWidget {
+  const NavGlyph(
+    this.tab, {
+    super.key,
+    required this.selected,
+    required this.mute,
+    required this.ink,
+    this.size = 28,
+  });
+
+  final NavTab tab;
+  final bool selected;
+  final Color mute;
+  final Color ink;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(
+      painter: _NavIconPainter(tab, color: selected, mute: mute, ink: ink),
+    ),
+  );
+}
+
 /// Los iconos del navbar en su caja de 28 de Figma. La versión a color es la
 /// pestaña activa; la de línea, en `mute`, las demás. La Pokébola siempre va a color.
 class _NavIconPainter extends CustomPainter {

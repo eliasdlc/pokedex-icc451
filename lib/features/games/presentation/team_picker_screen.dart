@@ -7,6 +7,7 @@ import '../../../app/di/providers.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/audio/sound_effects.dart';
 import '../../../shared/l10n_x.dart';
+import '../../../shared/layout/wide_layout.dart';
 import '../../../shared/widgets/choice_pill.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../../shared/widgets/type_chip.dart';
@@ -34,6 +35,9 @@ class _TeamPickerScreenState extends ConsumerState<TeamPickerScreen> {
   int? _typeId;
   int? _generationId;
   final _downloading = <int>{};
+
+  // Conserva lo escrito cuando el campo cambia de panel al girar.
+  final _searchKey = GlobalKey();
 
   static String _fold(String s) => s
       .toLowerCase()
@@ -118,11 +122,104 @@ class _TeamPickerScreenState extends ConsumerState<TeamPickerScreen> {
     final types = ref.watch(typesProvider).value ?? const <PokeType>[];
     final generations = ref.watch(generationsProvider).value ?? const [];
     final shown = _filter(all);
-    return Scaffold(
-      appBar: PokedexHeader(
-        title: l10n.teamPickerTitle,
-        detail: l10n.battleMyTeamCount(team.length),
+    final filters = [
+      TextField(
+        key: _searchKey,
+        decoration: InputDecoration(
+          hintText: l10n.teamSearchHint,
+          prefixIcon: const Icon(Icons.search),
+        ),
+        textInputAction: TextInputAction.search,
+        onChanged: (v) => setState(() => _query = v),
       ),
+      const SizedBox(height: 8),
+      _PillRow(
+        label: l10n.teamFilterAllTypes,
+        selected: _typeId == null,
+        onAll: () => setState(() => _typeId = null),
+        pills: [
+          for (final t in types)
+            (
+              t.localizedName(context.languageCode),
+              _typeId == t.id,
+              () => setState(() => _typeId = t.id),
+            ),
+        ],
+      ),
+      _PillRow(
+        label: l10n.teamFilterAllGens,
+        selected: _generationId == null,
+        onAll: () => setState(() => _generationId = null),
+        pills: [
+          for (final g in generations)
+            (
+              l10n.teamGeneration(g.id),
+              _generationId == g.id,
+              () => setState(() => _generationId = g.id),
+            ),
+        ],
+      ),
+    ];
+    Widget rows(EdgeInsets padding) => shown.isEmpty
+        ? SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Text(l10n.teamNoResults, style: context.text.bodyLarge),
+            ),
+          )
+        : SliverPadding(
+            padding: padding,
+            sliver: SliverList.builder(
+              itemCount: shown.length,
+              itemBuilder: (context, i) {
+                final p = shown[i];
+                return _PickRow(
+                  pokemon: p,
+                  inTeam: inTeam.contains(p.id),
+                  hasDetail: detailed.contains(p.id),
+                  downloading: _downloading.contains(p.id),
+                  onTap: () => unawaited(_pick(p, detailed)),
+                );
+              },
+            ),
+          );
+    final header = PokedexHeader(
+      title: l10n.teamPickerTitle,
+      detail: l10n.battleMyTeamCount(team.length),
+    );
+    if (WideLayout.of(context)) {
+      final pad = MediaQuery.paddingOf(context);
+      // Acostado: los filtros a la izquierda y la lista al lado, como dos pantallas.
+      return Scaffold(
+        appBar: header,
+        body: TwoPane(
+          startWidth: MediaQuery.sizeOf(context).width * 0.42,
+          start: ListView(
+            padding: EdgeInsets.fromLTRB(
+              WideLayout.start(context),
+              Gaps.screen,
+              Gaps.screen,
+              Gaps.section + pad.bottom,
+            ),
+            children: filters,
+          ),
+          end: CustomScrollView(
+            slivers: [
+              rows(
+                EdgeInsets.fromLTRB(
+                  Gaps.screen,
+                  Gaps.screen,
+                  WideLayout.end(context),
+                  pad.bottom + Gaps.section,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: header,
       body: CustomScrollView(
         slivers: [
           SliverPadding(
@@ -133,75 +230,17 @@ class _TeamPickerScreenState extends ConsumerState<TeamPickerScreen> {
               0,
             ),
             sliver: SliverList.list(
-              children: [
-                TextField(
-                  decoration: InputDecoration(
-                    hintText: l10n.teamSearchHint,
-                    prefixIcon: const Icon(Icons.search),
-                  ),
-                  textInputAction: TextInputAction.search,
-                  onChanged: (v) => setState(() => _query = v),
-                ),
-                const SizedBox(height: 8),
-                _PillRow(
-                  label: l10n.teamFilterAllTypes,
-                  selected: _typeId == null,
-                  onAll: () => setState(() => _typeId = null),
-                  pills: [
-                    for (final t in types)
-                      (
-                        t.localizedName(context.languageCode),
-                        _typeId == t.id,
-                        () => setState(() => _typeId = t.id),
-                      ),
-                  ],
-                ),
-                _PillRow(
-                  label: l10n.teamFilterAllGens,
-                  selected: _generationId == null,
-                  onAll: () => setState(() => _generationId = null),
-                  pills: [
-                    for (final g in generations)
-                      (
-                        l10n.teamGeneration(g.id),
-                        _generationId == g.id,
-                        () => setState(() => _generationId = g.id),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-              ],
+              children: [...filters, const SizedBox(height: 8)],
             ),
           ),
-          if (shown.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Text(l10n.teamNoResults, style: context.text.bodyLarge),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                Gaps.screen,
-                0,
-                Gaps.screen,
-                MediaQuery.paddingOf(context).bottom + Gaps.section,
-              ),
-              sliver: SliverList.builder(
-                itemCount: shown.length,
-                itemBuilder: (context, i) {
-                  final p = shown[i];
-                  return _PickRow(
-                    pokemon: p,
-                    inTeam: inTeam.contains(p.id),
-                    hasDetail: detailed.contains(p.id),
-                    downloading: _downloading.contains(p.id),
-                    onTap: () => unawaited(_pick(p, detailed)),
-                  );
-                },
-              ),
+          rows(
+            EdgeInsets.fromLTRB(
+              Gaps.screen,
+              0,
+              Gaps.screen,
+              MediaQuery.paddingOf(context).bottom + Gaps.section,
             ),
+          ),
         ],
       ),
     );
@@ -222,24 +261,42 @@ class _PillRow extends StatelessWidget {
   final List<(String, bool, VoidCallback)> pills;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 56,
-    child: ListView(
-      scrollDirection: Axis.horizontal,
-      children: [
-        Center(
-          child: ChoicePill(label: label, selected: selected, onTap: onAll),
-        ),
-        for (final (text, on, tap) in pills)
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: Center(
-              child: ChoicePill(label: text, selected: on, onTap: tap),
-            ),
+  Widget build(BuildContext context) => WideLayout.of(context)
+      // En el panel angosto se ven todas: una fila que corre escondería la mitad.
+      ? Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoicePill(label: label, selected: selected, onTap: onAll),
+              for (final (text, on, tap) in pills)
+                ChoicePill(label: text, selected: on, onTap: tap),
+            ],
           ),
-      ],
-    ),
-  );
+        )
+      : SizedBox(
+          height: 56,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              Center(
+                child: ChoicePill(
+                  label: label,
+                  selected: selected,
+                  onTap: onAll,
+                ),
+              ),
+              for (final (text, on, tap) in pills)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Center(
+                    child: ChoicePill(label: text, selected: on, onTap: tap),
+                  ),
+                ),
+            ],
+          ),
+        );
 }
 
 class _PickRow extends StatelessWidget {

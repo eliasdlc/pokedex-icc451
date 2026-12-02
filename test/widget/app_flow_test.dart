@@ -8,6 +8,7 @@ import 'package:pokedex/features/pokedex/data/sync/sync_engine.dart';
 import 'package:pokedex/shared/widgets/pokedex_key.dart';
 
 import '../support/fakes.dart';
+import '../support/phone_host.dart';
 import '../support/test_app.dart';
 
 /// Offline first: la base se siembra con una sincronización real y la app abre sin servicio.
@@ -17,6 +18,8 @@ void main() {
     (tester) async {
       tester.platformDispatcher.localesTestValue = const [Locale('es')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      // El recorrido es el del teléfono derecho; los 800 de ancho por defecto ya acuestan la Pokédex.
+      usePhoneSurface(tester);
       final env = testOverrides(
         total: 30,
         availability: ServiceAvailability.offline,

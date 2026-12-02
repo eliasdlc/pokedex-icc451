@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:pokedex/app/di/providers.dart';
 import 'package:pokedex/app/theme/app_theme.dart';
 import 'package:pokedex/core/connectivity/connectivity_state.dart';
+import 'package:pokedex/core/media/media_cache.dart';
 import 'package:pokedex/features/games/domain/achievements.dart';
 import 'package:pokedex/features/games/domain/gamification_repository.dart';
 import 'package:pokedex/features/games/domain/team.dart';
@@ -191,6 +193,8 @@ Widget host(
   FakeRepo? repo,
   bool syncArrives = true,
   int seed = 1,
+  List<Override> extra = const [],
+  File? Function(({Uri url, MediaKind kind}) request)? media,
 }) {
   final fake = repo ?? FakeRepo(pool);
   final env = testOverrides();
@@ -203,7 +207,11 @@ Widget host(
     gamificationRepositoryProvider.overrideWithValue(game ?? FakeGame()),
     soundEffectsProvider.overrideWithValue(sound ?? FakeSound()),
     favoritesProvider.overrideWith((ref) => Stream.value(<PokemonSummary>[])),
-    mediaFileProvider.overrideWith((ref, request) async => null),
+    // Las capturas pasan [media] para dibujar los sprites reales.
+    mediaFileProvider.overrideWith(
+      (ref, request) async => media == null ? null : media(request),
+    ),
+    ...extra,
   ];
   return ProviderScope(
     overrides: overrides,

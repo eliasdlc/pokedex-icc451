@@ -7,10 +7,12 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/connectivity/connectivity_state.dart';
 import '../../../../core/utils/debouncer.dart';
 import '../../../../shared/l10n_x.dart';
+import '../../../../shared/layout/wide_layout.dart';
 import '../../../../shared/widgets/pokedex_header.dart';
 import '../../../../shared/widgets/state_message.dart';
 import '../detail/detail_screen.dart';
 import '../widgets/empty_state_view.dart';
+import '../widgets/pokedex_entry_view.dart';
 import '../widgets/pokemon_list_card.dart';
 import 'catalog_controller.dart';
 import 'catalog_header.dart';
@@ -31,6 +33,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 
   /// La búsqueda restaurada no pisa lo que la persona ya escribió.
   bool _typed = false;
+
+  /// Buscar en horizontal. null la deja abierta mientras haya texto escrito.
+  bool? _searchOpen;
 
   @override
   void initState() {
@@ -89,6 +94,202 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     // Base vacía y sin red: no hay nada que buscar ni que ordenar todavía.
     final noData = (items.value?.isEmpty ?? false) && sync.localCount == 0;
     final controlsOff = noData && !online;
+    final wide = WideLayout.of(context);
+    final selected = ref.watch(catalogSelectionProvider);
+    // De pie también se recuerda: al acostar el teléfono la rueda abre en ese Pokémon.
+    void open(int id) {
+      ref.read(catalogSelectionProvider.notifier).select(id);
+      DetailScreen.open(context, id);
+    }
+
+    final searchRow = Row(
+      children: [
+        Expanded(
+          child: CatalogSearchField(
+            controller: _search,
+            enabled: !controlsOff,
+            onChanged: _onSearchChanged,
+            onClear: _clearSearch,
+          ),
+        ),
+        const SizedBox(width: 8),
+        FilterButton(
+          active: view.query.activeCount,
+          onTap: controlsOff ? null : () => showFilterSheet(context),
+        ),
+      ],
+    );
+    final entries = items.value;
+    if (wide) {
+      final searchOpen = _searchOpen ?? _search.text.isNotEmpty;
+      return Scaffold(
+        appBar: PokedexHeader(
+          title: l10n.appTitle,
+          detail: entries == null || entries.isEmpty
+              ? null
+              : l10n.entryNumber(
+                  shownEntry(entries, selected).id.toString().padLeft(4, '0'),
+                ),
+        ),
+        body: items.when(
+          data: (list) => list.isEmpty
+              ? Padding(
+                  padding: WideLayout.inset(context),
+                  child: Column(
+                    children: [
+                      if (searchOpen || view.query.hasFilters)
+                        SizedBox(
+                          width: PokedexEntryView.wheelWidth + 60,
+                          child: searchRow,
+                        ),
+                      Expanded(
+                        child: _empty(
+                          context,
+                          view,
+                          sync,
+                          online,
+                          indicator.status,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : PokedexEntryView(
+                  items: list,
+                  selection: catalogSelectionProvider,
+                  search: searchRow,
+                  searchOpen: searchOpen,
+                  onSearch: () => setState(() => _searchOpen = !searchOpen),
+                  onNearEnd: () => ref
+                      .read(catalogControllerProvider.notifier)
+                      .loadMore(list.length),
+                ),
+          loading: () => const SizedBox.shrink(),
+          error: (e, _) => StateMessage(
+            icon: Icons.error_outline,
+            title: l10n.errorTitle,
+            body: l10n.errorBody,
+            action: () => ref.invalidate(catalogItemsProvider),
+            actionLabel: l10n.retryNow,
+          ),
+        ),
+      );
+    }
+
+    final list = RefreshIndicator(
+      color: t.ac,
+      onRefresh: () => ref.read(syncServiceProvider).refresh(manual: true),
+      child: CustomScrollView(
+        controller: _scroll,
+        // Los sprites sobresalen de su tarjeta: nada los recorta.
+        clipBehavior: Clip.none,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Gaps.screen,
+                Gaps.screen,
+                Gaps.screen,
+                Gaps.sibling,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: CatalogSearchField(
+                          controller: _search,
+                          enabled: !controlsOff,
+                          onChanged: _onSearchChanged,
+                          onClear: _clearSearch,
+                        ),
+                      ),
+                      const SizedBox(width: Gaps.sibling),
+                      FilterButton(
+                        active: view.query.activeCount,
+                        onTap: controlsOff
+                            ? null
+                            : () => showFilterSheet(context),
+                      ),
+                    ],
+                  ),
+                  if (count != null && !controlsOff)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        l10n.resultsCount(count),
+                        style: context.text.labelMedium,
+                      ),
+                    ),
+                  if (indicator.status == IndicatorStatus.serviceUnavailable &&
+                      !noData) ...[
+                    const SizedBox(height: Gaps.sibling),
+                    ApiDownCard(onRetry: _retrySync),
+                  ] else if (!online && sync.isPartial) ...[
+                    const SizedBox(height: Gaps.sibling),
+                    InfoNotice(
+                      color: t.warning,
+                      text: l10n.partialCatalog(
+                        sync.localCount,
+                        sync.remoteTotal!,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          ...items.when(
+            data: (list) {
+              if (list.isEmpty) {
+                return [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _empty(
+                      context,
+                      view,
+                      sync,
+                      online,
+                      indicator.status,
+                    ),
+                  ),
+                ];
+              }
+              return [
+                _CardList(
+                  itemCount: list.length,
+                  itemBuilder: (context, i) => PokemonListCard(
+                    pokemon: list[i],
+                    onTap: () => open(list[i].id),
+                  ),
+                ),
+              ];
+            },
+            // Esqueleto con la forma de las tarjetas, no un spinner.
+            loading: () => [
+              _CardList(
+                itemCount: 6,
+                itemBuilder: (_, _) => const _CardSkeleton(),
+              ),
+            ],
+            error: (e, _) => [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: StateMessage(
+                  icon: Icons.error_outline,
+                  title: l10n.errorTitle,
+                  body: l10n.errorBody,
+                  action: () => ref.invalidate(catalogItemsProvider),
+                  actionLabel: l10n.retryNow,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
 
     return Scaffold(
       appBar: PokedexHeader(
@@ -100,121 +301,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 '${indicator.remoteTotal}',
               ),
       ),
-      body: RefreshIndicator(
-        color: t.ac,
-        onRefresh: () => ref.read(syncServiceProvider).refresh(manual: true),
-        child: CustomScrollView(
-          controller: _scroll,
-          // Los sprites sobresalen de su tarjeta: nada los recorta.
-          clipBehavior: Clip.none,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Gaps.screen,
-                  Gaps.screen,
-                  Gaps.screen,
-                  Gaps.sibling,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CatalogSearchField(
-                            controller: _search,
-                            enabled: !controlsOff,
-                            onChanged: _onSearchChanged,
-                            onClear: _clearSearch,
-                          ),
-                        ),
-                        const SizedBox(width: Gaps.sibling),
-                        FilterButton(
-                          active: view.query.activeCount,
-                          onTap: controlsOff
-                              ? null
-                              : () => showFilterSheet(context),
-                        ),
-                      ],
-                    ),
-                    if (count != null && !controlsOff)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          l10n.resultsCount(count),
-                          style: context.text.labelMedium,
-                        ),
-                      ),
-                    if (indicator.status ==
-                            IndicatorStatus.serviceUnavailable &&
-                        !noData) ...[
-                      const SizedBox(height: Gaps.sibling),
-                      ApiDownCard(onRetry: _retrySync),
-                    ] else if (!online && sync.isPartial) ...[
-                      const SizedBox(height: Gaps.sibling),
-                      InfoNotice(
-                        color: t.warning,
-                        text: l10n.partialCatalog(
-                          sync.localCount,
-                          sync.remoteTotal!,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            ...items.when(
-              data: (list) {
-                if (list.isEmpty) {
-                  return [
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: _empty(
-                        context,
-                        view,
-                        sync,
-                        online,
-                        indicator.status,
-                      ),
-                    ),
-                  ];
-                }
-                return [
-                  _CardList(
-                    itemCount: list.length,
-                    itemBuilder: (context, i) => PokemonListCard(
-                      pokemon: list[i],
-                      onTap: () => DetailScreen.open(context, list[i].id),
-                    ),
-                  ),
-                ];
-              },
-              // Esqueleto con la forma de las tarjetas, no un spinner.
-              loading: () => [
-                _CardList(
-                  itemCount: 6,
-                  itemBuilder: (_, _) => const _CardSkeleton(),
-                ),
-              ],
-              error: (e, _) => [
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: StateMessage(
-                    icon: Icons.error_outline,
-                    title: l10n.errorTitle,
-                    body: l10n.errorBody,
-                    action: () => ref.invalidate(catalogItemsProvider),
-                    actionLabel: l10n.retryNow,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+      body: list,
     );
   }
 

@@ -5,6 +5,7 @@ import '../../../app/di/providers.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/config/app_config.dart';
 import '../../../shared/l10n_x.dart';
+import '../../../shared/layout/wide_layout.dart';
 import '../domain/debug_console.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../../shared/widgets/pokedex_key.dart';
@@ -80,10 +81,16 @@ class _LabScreenState extends ConsumerState<LabScreen> {
     final t = context.tokens;
     final simulator = ref.watch(apiSimulatorProvider);
     final meta = ref.watch(_metaProvider).value ?? const [];
+    final side = WideLayout.side(context);
     return Scaffold(
       appBar: PokedexHeader(title: l10n.labTitle),
       body: ListView(
-        padding: const EdgeInsets.all(Gaps.screen),
+        padding: EdgeInsets.fromLTRB(
+          side,
+          Gaps.screen,
+          side,
+          Gaps.screen + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           Container(
             padding: const EdgeInsets.all(Gaps.inside),
