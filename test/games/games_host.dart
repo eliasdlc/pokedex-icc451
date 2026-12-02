@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' show Fake;
@@ -7,6 +10,7 @@ import 'package:pokedex/app/theme/app_theme.dart';
 import 'package:pokedex/core/connectivity/connectivity_state.dart';
 import 'package:pokedex/features/games/domain/achievements.dart';
 import 'package:pokedex/features/games/domain/gamification_repository.dart';
+import 'package:pokedex/features/games/domain/team.dart';
 import 'package:pokedex/features/games/presentation/games_providers.dart';
 import 'package:pokedex/features/pokedex/domain/entities/poke_type.dart';
 import 'package:pokedex/features/pokedex/domain/entities/pokemon_detail.dart';
@@ -24,6 +28,7 @@ PokemonSummary mon(
   List<PokeType> types, {
   int hp = 60,
   String? sprite,
+  BaseStats? stats,
 }) => PokemonSummary(
   id: id,
   slug: 'poke-$id',
@@ -31,14 +36,16 @@ PokemonSummary mon(
   nameEn: 'Poke $id',
   generationId: 1,
   types: types,
-  stats: BaseStats(
-    hp: hp,
-    attack: 80,
-    defense: 70,
-    specialAttack: 80,
-    specialDefense: 70,
-    speed: 60 + id,
-  ),
+  stats:
+      stats ??
+      BaseStats(
+        hp: hp,
+        attack: 80,
+        defense: 70,
+        specialAttack: 80,
+        specialDefense: 70,
+        speed: 60 + id,
+      ),
   spriteUrl: null,
   artworkUrl: null,
   spriteFile: sprite,
@@ -47,13 +54,40 @@ PokemonSummary mon(
 );
 
 class FakeRepo extends Fake implements PokedexRepository {
-  FakeRepo(this.pool);
+  /// [detailed] son los que ya tienen detalle; por defecto, todos.
+  FakeRepo(this.pool, {Set<int>? detailed})
+    : detailed = {
+        ...(detailed ?? {for (final p in pool) p.id}),
+      };
   final List<PokemonSummary> pool;
+  final Set<int> detailed;
+  final _changes = StreamController<Set<int>>.broadcast();
+
+  /// Lo que haría una descarga que sí llega.
+  void markDetailed(int id) {
+    detailed.add(id);
+    _changes.add({...detailed});
+  }
 
   @override
   Future<List<PokemonSummary>> playablePokemon({
     bool requireDetail = false,
-  }) async => [...pool];
+  }) async => [
+    for (final p in pool)
+      if (!requireDetail || detailed.contains(p.id)) p,
+  ];
+
+  @override
+  Stream<Set<int>> watchDetailedIds() async* {
+    yield {...detailed};
+    yield* _changes.stream;
+  }
+
+  @override
+  Stream<List<Generation>> watchGenerations() => Stream.value(const [
+    Generation(id: 1, slug: 'generation-i', region: 'kanto'),
+    Generation(id: 2, slug: 'generation-ii', region: 'johto'),
+  ]);
 
   @override
   Stream<List<PokeType>> watchTypes() =>
@@ -75,7 +109,18 @@ class FakeRepo extends Fake implements PokedexRepository {
 }
 
 class FakeGame implements GamificationRepository {
+  FakeGame({
+    List<TeamMember> team = const [],
+    this.stats = const BattleStats(played: 2, won: 1),
+  }) : team = [...team];
+
+  final BattleStats stats;
+
   final saved = <TriviaScore>[];
+  final battles = <bool>[];
+  final leagueWinsSaved = <int>[];
+  List<TeamMember> team;
+  final _teamChanges = StreamController<List<TeamMember>>.broadcast();
   @override
   Future<void> saveTriviaScore(TriviaScore score) async => saved.add(score);
   @override
@@ -91,10 +136,38 @@ class FakeGame implements GamificationRepository {
     required int rivalId,
     required bool won,
     required int turns,
-  }) async {}
+  }) async => battles.add(won);
   @override
-  Stream<BattleStats> watchBattleStats() =>
-      Stream.value(const BattleStats(played: 2, won: 1));
+  Stream<BattleStats> watchBattleStats() => Stream.value(stats);
+
+  @override
+  Stream<List<TeamMember>> watchTeam() async* {
+    yield team;
+    yield* _teamChanges.stream;
+  }
+
+  @override
+  Future<void> saveTeam(List<TeamMember> next) async {
+    team = [...next];
+    _teamChanges.add(team);
+  }
+
+  @override
+  Future<void> saveLeagueWin() async => leagueWinsSaved.add(1);
+}
+
+/// Pide detalle sin red: solo anota qué se pidió y, si [arrives], lo entrega.
+class FakeSync extends Fake implements SyncService {
+  FakeSync(this.repo, {this.arrives = true});
+  final FakeRepo repo;
+  final bool arrives;
+  final requested = <int>[];
+
+  @override
+  Future<void> ensureDetail(int pokemonId) async {
+    requested.add(pokemonId);
+    if (arrives) repo.markDetailed(pokemonId);
+  }
 }
 
 const _indicator = IndicatorView(
@@ -115,12 +188,18 @@ Widget host(
   bool disableAnimations = false,
   FakeGame? game,
   FakeSound? sound,
+  FakeRepo? repo,
+  bool syncArrives = true,
+  int seed = 1,
 }) {
+  final fake = repo ?? FakeRepo(pool);
   final env = testOverrides();
   final List<Override> overrides = [
     ...env.overrides,
     indicatorProvider.overrideWithValue(_indicator),
-    pokedexRepositoryProvider.overrideWithValue(FakeRepo(pool)),
+    pokedexRepositoryProvider.overrideWithValue(fake),
+    syncServiceProvider.overrideWithValue(FakeSync(fake, arrives: syncArrives)),
+    battleRandomProvider.overrideWithValue(Random(seed)),
     gamificationRepositoryProvider.overrideWithValue(game ?? FakeGame()),
     soundEffectsProvider.overrideWithValue(sound ?? FakeSound()),
     favoritesProvider.overrideWith((ref) => Stream.value(<PokemonSummary>[])),

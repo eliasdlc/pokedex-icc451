@@ -17,6 +17,8 @@ class BattleScene extends StatelessWidget {
     this.playerHits = 0,
     this.rivalHits = 0,
     this.reduceMotion = false,
+    this.playerHp,
+    this.rivalHp,
   });
 
   final Battler player;
@@ -26,6 +28,10 @@ class BattleScene extends StatelessWidget {
   final int playerHits;
   final int rivalHits;
   final bool reduceMotion;
+
+  /// Vida que se muestra mientras se cuenta el turno; sin ella, la real.
+  final int? playerHp;
+  final int? rivalHp;
 
   static const _designHeight = 540.0;
 
@@ -40,6 +46,8 @@ class BattleScene extends StatelessWidget {
     const height = _designHeight + dy;
     final playerName = player.detail.summary.localizedName(lang);
     final rivalName = rival.detail.summary.localizedName(lang);
+    final shownPlayerHp = playerHp ?? player.hp;
+    final shownRivalHp = rivalHp ?? rival.hp;
 
     return SizedBox(
       height: height,
@@ -101,7 +109,7 @@ class BattleScene extends StatelessWidget {
               width: 150,
               height: 140,
               hits: rivalHits,
-              fainted: rival.fainted,
+              fainted: shownRivalHp <= 0,
               reduceMotion: reduceMotion,
             ),
           ),
@@ -114,7 +122,7 @@ class BattleScene extends StatelessWidget {
               width: 200,
               height: 200,
               hits: playerHits,
-              fainted: player.fainted,
+              fainted: shownPlayerHp <= 0,
               reduceMotion: reduceMotion,
             ),
           ),
@@ -123,8 +131,8 @@ class BattleScene extends StatelessWidget {
             top: 103 + dy,
             child: BattleHpBox(
               name: rivalName,
-              level: 50,
-              hp: rival.hp,
+              level: rival.level,
+              hp: shownRivalHp,
               maxHp: rival.maxHp,
               reduceMotion: reduceMotion,
             ),
@@ -134,8 +142,8 @@ class BattleScene extends StatelessWidget {
             top: 383 + dy,
             child: BattleHpBox(
               name: playerName,
-              level: 50,
-              hp: player.hp,
+              level: player.level,
+              hp: shownPlayerHp,
               maxHp: player.maxHp,
               showNumbers: true,
               reduceMotion: reduceMotion,

@@ -1228,4 +1228,369 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get battleModesTitle => 'Battle modes';
+
+  @override
+  String get battleDifficultyTitle => 'Difficulty';
+
+  @override
+  String get battleDifficultyEasy => 'Easy';
+
+  @override
+  String get battleDifficultyNormal => 'Normal';
+
+  @override
+  String get battleDifficultyHard => 'Hard';
+
+  @override
+  String battleDifficultyHint(int level) {
+    return 'The rival fights at level $level; your team at level 50.';
+  }
+
+  @override
+  String get battleModeQuick => 'Quick battle';
+
+  @override
+  String get battleModeQuickBody => 'One Pokémon against another. You can run.';
+
+  @override
+  String get battleModeTeam => 'Team battle';
+
+  @override
+  String get battleModeTeamBody => 'Your team against one of the same size.';
+
+  @override
+  String get battleModeTournament => 'Tournament';
+
+  @override
+  String get battleModeTournamentBody =>
+      'Three rounds in a row. Your team heals between rounds.';
+
+  @override
+  String get battleModeLeague => 'Pokémon League';
+
+  @override
+  String get battleModeLeagueBody =>
+      'Four Elite members and the Champion, with no healing between battles.';
+
+  @override
+  String get battleModeNeedTeam => 'Build your team first';
+
+  @override
+  String get battleCardBodyModes =>
+      'Quick battles, teams, tournament and the Pokémon League.';
+
+  @override
+  String get battleMyTeam => 'My team';
+
+  @override
+  String battleMyTeamCount(int n) {
+    return '$n of 6';
+  }
+
+  @override
+  String battleLeagueWins(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Leagues won',
+      one: '1 League won',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get battleMenuFight => 'Fight';
+
+  @override
+  String get battleMenuBag => 'Bag';
+
+  @override
+  String get battleMenuSwitch => 'Pokémon';
+
+  @override
+  String get battleMenuRun => 'Run';
+
+  @override
+  String get battleBack => 'Back';
+
+  @override
+  String get battleBagTitle => 'Bag';
+
+  @override
+  String battleBagCount(int n) {
+    return '×$n';
+  }
+
+  @override
+  String get battleBagChooseTarget => 'Who do you use it on?';
+
+  @override
+  String get battleSwitchTitle => 'Choose a Pokémon';
+
+  @override
+  String get battleSwitchFainted => 'Fainted';
+
+  @override
+  String get battleSwitchActive => 'In battle';
+
+  @override
+  String battleSwitchForced(String name) {
+    return '$name fainted. Choose the next one.';
+  }
+
+  @override
+  String get battleItemNone => 'No item';
+
+  @override
+  String get battleItemOranBerry => 'Oran Berry';
+
+  @override
+  String get battleItemOranBerryDesc =>
+      'Heals 10 HP the first time you drop below half.';
+
+  @override
+  String get battleItemSitrusBerry => 'Sitrus Berry';
+
+  @override
+  String get battleItemSitrusBerryDesc =>
+      'Heals 25% of your HP the first time you drop below half.';
+
+  @override
+  String get battleItemLeftovers => 'Leftovers';
+
+  @override
+  String get battleItemLeftoversDesc =>
+      'Restores 1/16 of your HP at the end of every turn.';
+
+  @override
+  String get battleItemFocusSash => 'Focus Sash';
+
+  @override
+  String get battleItemFocusSashDesc =>
+      'Survives with 1 HP a hit that would faint you from full health, once.';
+
+  @override
+  String get battleItemChoiceBand => 'Choice Band';
+
+  @override
+  String get battleItemChoiceBandDesc => 'Raises physical attack by 50%.';
+
+  @override
+  String get battleBagPotion => 'Potion';
+
+  @override
+  String get battleBagPotionDesc => 'Heals 20 HP.';
+
+  @override
+  String get battleBagSuperPotion => 'Super Potion';
+
+  @override
+  String get battleBagSuperPotionDesc => 'Heals 60 HP.';
+
+  @override
+  String get battleBagHyperPotion => 'Hyper Potion';
+
+  @override
+  String get battleBagHyperPotionDesc => 'Heals 120 HP.';
+
+  @override
+  String get battleBagRevive => 'Revive';
+
+  @override
+  String get battleBagReviveDesc =>
+      'Brings back a fainted Pokémon with half its HP.';
+
+  @override
+  String get battleBagFullRestore => 'Full Restore';
+
+  @override
+  String get battleBagFullRestoreDesc => 'Restores all HP.';
+
+  @override
+  String battleSentOutRival(String trainer, String name) {
+    return '$trainer sends out $name.';
+  }
+
+  @override
+  String battleSentOutPlayer(String name) {
+    return 'Go, $name!';
+  }
+
+  @override
+  String battleSashHeld(String name) {
+    return '$name held on with 1 HP thanks to the Focus Sash!';
+  }
+
+  @override
+  String battleRecoil(String name) {
+    return '$name was hurt by the recoil.';
+  }
+
+  @override
+  String battleStruggle(String name) {
+    return '$name has no moves left and uses Struggle.';
+  }
+
+  @override
+  String battleFainted(String name) {
+    return '$name fainted.';
+  }
+
+  @override
+  String battleBerryEaten(String name, String item) {
+    return '$name ate its $item and recovered HP.';
+  }
+
+  @override
+  String battleLeftoversHealed(String name) {
+    return '$name recovered HP with Leftovers.';
+  }
+
+  @override
+  String battleBagUsedPlayer(String item, String name) {
+    return 'You used $item on $name.';
+  }
+
+  @override
+  String battleBagUsedRival(String trainer, String item, String name) {
+    return '$trainer used $item on $name.';
+  }
+
+  @override
+  String battleSwitchedPlayer(String from, String to) {
+    return 'Come back, $from! Go, $to!';
+  }
+
+  @override
+  String battleSwitchedRival(String trainer, String name) {
+    return '$trainer switches to $name.';
+  }
+
+  @override
+  String get battleFleeOk => 'You got away safely!';
+
+  @override
+  String get battleFleeFail => 'You couldn\'t get away!';
+
+  @override
+  String get battleFled => 'You ran from the battle.';
+
+  @override
+  String battleRound(int n, int total) {
+    return 'Round $n of $total';
+  }
+
+  @override
+  String battleLeagueElite(int n, int total) {
+    return 'Elite Four $n of $total';
+  }
+
+  @override
+  String get battleLeagueChampion => 'League Champion';
+
+  @override
+  String battleVersus(String trainer) {
+    return 'against $trainer';
+  }
+
+  @override
+  String get battleContinue => 'Next battle';
+
+  @override
+  String get battleExit => 'Leave';
+
+  @override
+  String get battleHealedBetween => 'Your team healed between rounds.';
+
+  @override
+  String get battleTournamentWon => 'You won the tournament!';
+
+  @override
+  String get battleTournamentLost => 'You were knocked out of the tournament.';
+
+  @override
+  String get battleLeagueWon => 'You are the League Champion!';
+
+  @override
+  String get battleLeagueLost => 'The League is over for you.';
+
+  @override
+  String get battleNotEnoughRivals =>
+      'There are not enough Pokémon with details to build the rival.';
+
+  @override
+  String get battleLoading => 'Getting the battle ready…';
+
+  @override
+  String get teamTitle => 'My team';
+
+  @override
+  String get teamEmpty =>
+      'You have no team yet. Add up to 6 Pokémon with downloaded details.';
+
+  @override
+  String get teamAdd => 'Add Pokémon';
+
+  @override
+  String get teamFull => 'Your team already has 6 Pokémon.';
+
+  @override
+  String teamRemove(String name) {
+    return 'Remove $name from the team';
+  }
+
+  @override
+  String teamItemTitle(String name) {
+    return '$name\'s item';
+  }
+
+  @override
+  String teamItemChange(String name) {
+    return 'Change $name\'s item';
+  }
+
+  @override
+  String get teamPickerTitle => 'Choose a Pokémon';
+
+  @override
+  String get teamSearchHint => 'Name or number';
+
+  @override
+  String get teamFilterAllTypes => 'All types';
+
+  @override
+  String get teamFilterAllGens => 'All generations';
+
+  @override
+  String teamGeneration(int n) {
+    return 'Gen. $n';
+  }
+
+  @override
+  String get teamNoResults => 'No Pokémon matches that filter.';
+
+  @override
+  String get teamNeedsDownload =>
+      'No details yet: downloaded when you pick it.';
+
+  @override
+  String teamDownloading(String name) {
+    return 'Downloading $name…';
+  }
+
+  @override
+  String teamDownloadFailed(String name) {
+    return 'Could not download $name. Check your connection.';
+  }
+
+  @override
+  String teamAdded(String name) {
+    return '$name joined your team.';
+  }
+
+  @override
+  String get teamInTeam => 'Already in your team';
 }

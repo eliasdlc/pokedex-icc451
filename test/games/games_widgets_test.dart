@@ -545,12 +545,20 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
+      await tester.tap(find.text('Combate rápido'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Elige tu Pokémon'), findsOneWidget);
       await tester.tap(find.text('Poke 1'));
       await tester.pump();
-      await tester.pump();
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      // El rival y tu Pokémon salen al campo antes de dejarte elegir.
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
       expect(find.text('¿Qué hará Poke 1?'), findsOneWidget);
+      await tester.tap(find.text('Luchar'));
+      await tester.pump();
       expect(find.text('Flamethrower'), findsOneWidget);
       expect(find.text('Surf'), findsOneWidget);
       final tiles = find.ancestor(
@@ -563,7 +571,6 @@ void main() {
       await tester.tap(find.text('Flamethrower'));
       await tester.pump();
       expect(find.textContaining('usó'), findsOneWidget);
-      expect(find.text('PP 34/35'), findsOneWidget);
       for (var i = 0; i < 80; i++) {
         await tester.pump(const Duration(milliseconds: 250));
       }
@@ -572,6 +579,11 @@ void main() {
           find.text('¡Ganaste!').evaluate().isNotEmpty ||
           find.text('Perdiste').evaluate().isNotEmpty;
       expect(backToPrompt || finished, isTrue);
+      if (backToPrompt) {
+        await tester.tap(find.text('Luchar'));
+        await tester.pump();
+        expect(find.text('PP 34/35'), findsOneWidget);
+      }
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -585,6 +597,9 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
+      await tester.tap(find.text('Combate rápido'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull);
       expect(find.text('Elige tu Pokémon'), findsOneWidget);
       expect(find.text('Poke 1'), findsOneWidget);

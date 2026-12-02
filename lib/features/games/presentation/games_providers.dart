@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +10,11 @@ import '../../../core/media/media_cache.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../pokedex/domain/entities/art_sources.dart';
 import '../../pokedex/domain/entities/pokemon_summary.dart';
-import '../domain/gamification_repository.dart';
 import '../domain/achievements.dart';
+import '../domain/battle_engine.dart';
+import '../domain/battle_setup.dart';
+import '../domain/gamification_repository.dart';
+import '../domain/team.dart';
 
 final rankingProvider = StreamProvider<List<TriviaScore>>(
   (ref) => ref.watch(gamificationRepositoryProvider).watchRanking(),
@@ -146,4 +150,48 @@ Future<bool> unlockAndAnnounce(
     );
   }
   return isNew;
+}
+
+/// Mi equipo de batalla, del más a la izquierda al último.
+final teamProvider = StreamProvider<List<TeamMember>>(
+  (ref) => ref.watch(gamificationRepositoryProvider).watchTeam(),
+);
+
+/// Los Pokémon que ya pelean sin red; el selector pone una nube a los demás.
+final detailedIdsProvider = StreamProvider<Set<int>>(
+  (ref) => ref.watch(pokedexRepositoryProvider).watchDetailedIds(),
+);
+
+/// Quiénes pueden pelear sin red, por número: el combate rápido elige aquí.
+final detailedPoolProvider = FutureProvider.autoDispose<List<PokemonSummary>>((
+  ref,
+) async {
+  ref.watch(detailedIdsProvider);
+  final pool = await ref
+      .watch(pokedexRepositoryProvider)
+      .playablePokemon(requireDetail: true);
+  return [...pool]..sort((a, b) => a.id.compareTo(b.id));
+});
+
+/// Todo lo guardado en la base, por número: el selector del equipo filtra aquí.
+final pickerCatalogProvider = FutureProvider.autoDispose<List<PokemonSummary>>((
+  ref,
+) async {
+  ref.watch(indicatorProvider.select((i) => i.localCount));
+  final all = await ref.watch(pokedexRepositoryProvider).playablePokemon();
+  return [...all]..sort((a, b) => a.id.compareTo(b.id));
+});
+
+/// Las pruebas ponen una semilla para repetir un combate.
+final battleRandomProvider = Provider<Random>((ref) => Random());
+
+/// Lee tipos y efectividades de la base; pedir el detalle que falta es opcional.
+Future<BattleSetup> createBattleSetup(WidgetRef ref) {
+  final random = ref.read(battleRandomProvider);
+  return BattleSetup.create(
+    repository: ref.read(pokedexRepositoryProvider),
+    engineFor: (efficacy) => BattleEngine(efficacy: efficacy, random: random),
+    requestDetail: (id) => ref.read(syncServiceProvider).ensureDetail(id),
+    random: random,
+  );
 }

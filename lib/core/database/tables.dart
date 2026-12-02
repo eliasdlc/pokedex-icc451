@@ -211,6 +211,26 @@ class BattleRecords extends Table {
   DateTimeColumn get playedAt => dateTime()();
 }
 
+/// Mi equipo de batalla: hasta seis lugares, en el orden en que salen.
+@DataClassName('TeamSlotRow')
+class TeamSlots extends Table {
+  IntColumn get slot => integer()();
+  IntColumn get pokemonId => integer()();
+
+  /// Nombre del `HeldItem`; null si no lleva ninguno.
+  TextColumn get heldItem => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {slot};
+}
+
+/// Una fila por cada vez que ganaste la Liga Pokémon.
+@DataClassName('LeagueWinRow')
+class LeagueWins extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get wonAt => dateTime()();
+}
+
 // ---- Metadatos de sincronización y ajustes. ----
 
 @DataClassName('SyncMetaRow')

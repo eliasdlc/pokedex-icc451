@@ -1,26 +1,25 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/di/providers.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/audio/sound_effects.dart';
 import '../../../shared/l10n_x.dart';
+import '../../../shared/widgets/choice_pill.dart';
 import '../../../shared/widgets/pokedex_header.dart';
-import '../../../shared/widgets/pokedex_key.dart';
 import '../../../shared/widgets/state_message.dart';
-import '../../pokedex/domain/entities/poke_type.dart';
 import '../../pokedex/domain/entities/pokemon_summary.dart';
-import '../domain/achievements.dart';
-import '../domain/battle_engine.dart';
+import '../domain/battle_modes.dart';
+import '../domain/gamification_repository.dart' show BattleStats;
+import '../domain/team.dart';
+import 'battle_arena_screen.dart';
+import 'battle_labels.dart';
 import 'games_providers.dart';
-import 'widgets/battle_dialog.dart';
-import 'widgets/battle_move_tile.dart';
+import 'team_screen.dart';
 import 'widgets/battle_picker.dart';
-import 'widgets/battle_scene.dart';
 
+/// El menú de Batalla: dificultad, equipo y los cuatro modos.
 class BattleScreen extends ConsumerStatefulWidget {
   const BattleScreen({super.key});
 
@@ -32,310 +31,238 @@ class BattleScreen extends ConsumerStatefulWidget {
 }
 
 class _BattleScreenState extends ConsumerState<BattleScreen> {
-  List<PokemonSummary>? _pool;
-  BattleEngine? _engine;
-  Battler? _player;
-  Battler? _rival;
+  Difficulty _difficulty = Difficulty.normal;
 
-  /// null es "tu turno" o el resultado; se calcula al construir por el idioma.
-  String? _message;
-  int _playerHits = 0;
-  int _rivalHits = 0;
-  bool _busy = false;
-  int _turns = 0;
-  bool? _won;
-  final _ppLeft = <BattleMove, int>{};
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  Future<void> _load() async {
-    final repository = ref.read(pokedexRepositoryProvider);
-    final pool = await repository.playablePokemon(requireDetail: true);
-    final efficacy = await repository.typeEfficacy();
-    if (!mounted) return;
-    setState(() {
-      _pool = pool..sort((a, b) => a.id.compareTo(b.id));
-      _engine = BattleEngine(efficacy: efficacy);
-    });
-  }
-
-  Future<Battler?> _battler(int id, Map<int, PokeType> types) async {
-    final detail = await ref.read(pokedexRepositoryProvider).getDetail(id);
-    if (detail == null || !detail.isComplete) return null;
-    return Battler(detail: detail, moves: _engine!.pickMoves(detail, types));
-  }
-
-  Future<void> _choose(PokemonSummary pick) async {
+  void _push(Widget screen) {
     playSfx(ref, Sfx.tap);
-    // Se lee de la base: typesProvider podría no haber emitido aún.
-    final allTypes = await ref
-        .read(pokedexRepositoryProvider)
-        .watchTypes()
-        .first;
-    final types = {for (final t in allTypes) t.id: t};
-    final rivals = _pool!.where((p) => p.id != pick.id).toList();
-    final rivalPick = rivals[Random().nextInt(rivals.length)];
-    final player = await _battler(pick.id, types);
-    final rival = await _battler(rivalPick.id, types);
-    if (player == null || rival == null || !mounted) return;
-    setState(() {
-      _player = player;
-      _rival = rival;
-      _message = null;
-      _playerHits = 0;
-      _rivalHits = 0;
-      _turns = 0;
-      _won = null;
-      _ppLeft
-        ..clear()
-        ..addAll({for (final m in player.moves) m: m.pp});
-    });
-    unawaited(playCry(ref, player.detail.summary));
-    unawaited(playCry(ref, rival.detail.summary));
+    unawaited(
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen)),
+    );
   }
 
-  /// Espera a que el mensaje aparezca y se lea, para que cada cambio de PS caiga con su texto.
-  Future<void> _say(String text, {required bool reduceMotion}) async {
-    if (!mounted) return;
-    setState(() => _message = text);
-    final reveal = reduceMotion ? Duration.zero : BattleDialog.revealTime(text);
-    await Future<void>.delayed(reveal + const Duration(milliseconds: 500));
-  }
-
-  Future<void> _useMove(BattleMove move) async {
-    if (_busy || _won != null) return;
-    final engine = _engine!;
-    final player = _player!;
-    final rival = _rival!;
-    final l10n = context.l10n;
-    final lang = context.languageCode;
-    final messenger = ScaffoldMessenger.of(context);
-    // Se lee antes de los awaits y vale para todo el turno.
-    final reduceMotion =
-        MediaQuery.disableAnimationsOf(context) ||
-        ref.read(reduceMotionSettingProvider);
-    setState(() {
-      _busy = true;
-      _ppLeft[move] = max(0, (_ppLeft[move] ?? move.pp) - 1);
-    });
-    _turns++;
-
-    final playerFirst = engine.playerGoesFirst(player, rival);
-    final order = playerFirst
-        ? [
-            (player, rival, move),
-            (rival, player, engine.bestMove(rival, player)),
-          ]
-        : [
-            (rival, player, engine.bestMove(rival, player)),
-            (player, rival, move),
-          ];
-
-    for (final (attacker, defender, m) in order) {
-      if (attacker.fainted || defender.fainted) break;
-      final name = attacker.detail.summary.localizedName(lang);
-      await _say(l10n.battleUsed(name, m.name), reduceMotion: reduceMotion);
-      if (!mounted) return;
-      // Daño tras nombrar el ataque: la barra baja mientras se lee el resultado.
-      final result = engine.attack(attacker, defender, m);
-      setState(() {
-        if (result.damage > 0) {
-          if (defender == player) {
-            _playerHits++;
-          } else {
-            _rivalHits++;
-          }
-        }
-      });
-      if (result.damage > 0) {
-        playSfx(
-          ref,
-          result.effectiveness > 1
-              ? Sfx.hitSuper
-              : result.effectiveness < 1
-              ? Sfx.hitWeak
-              : Sfx.hit,
-        );
-      }
-      if (defender.fainted) {
-        playSfx(ref, Sfx.faint);
-        unawaited(playCry(ref, defender.detail.summary));
-      }
-      final notes = <String>[
-        if (result.damage > 0) l10n.battleDamage(result.damage),
-        if (result.missed)
-          l10n.battleMissed
-        else ...[
-          if (result.critical) l10n.battleCritical,
-          if (result.effectiveness == 0) l10n.battleNoEffect,
-          if (result.effectiveness > 1) l10n.battleSuper,
-          if (result.effectiveness > 0 && result.effectiveness < 1)
-            l10n.battleNotVery,
-        ],
-      ];
-      for (final note in notes) {
-        await _say(note, reduceMotion: reduceMotion);
-      }
-      if (attacker == player && result.effectiveness >= 4) {
-        unawaited(
-          unlockAndAnnounce(ref, messenger, l10n, Achievement.typeMaster),
-        );
-      }
+  void _open(BattleMode mode, List<TeamMember> team) {
+    if (mode == BattleMode.quick) {
+      return _push(_QuickPickScreen(difficulty: _difficulty));
     }
-    if (!mounted) return;
-
-    if (player.fainted || rival.fainted) {
-      final won = rival.fainted;
-      playSfx(ref, won ? Sfx.victory : Sfx.defeat);
-      setState(() {
-        _won = won;
-        _message = won ? l10n.battleWon : l10n.battleLost;
-      });
-      final repo = ref.read(gamificationRepositoryProvider);
-      await repo.saveBattle(
-        playerId: player.detail.summary.id,
-        rivalId: rival.detail.summary.id,
-        won: won,
-        turns: _turns,
-      );
-      if (won) {
-        await unlockAndAnnounce(
-          ref,
-          messenger,
-          l10n,
-          Achievement.firstBattleWin,
-        );
-        final stats = await repo.watchBattleStats().first;
-        if (stats.won >= 5) {
-          await unlockAndAnnounce(
-            ref,
-            messenger,
-            l10n,
-            Achievement.fiveBattleWins,
-          );
-        }
-      }
-    }
-    if (mounted) {
-      setState(() {
-        _busy = false;
-        if (_won == null) _message = null;
-      });
-    }
+    _push(
+      team.isEmpty
+          ? const TeamScreen()
+          : BattleArenaScreen(mode: mode, difficulty: _difficulty, team: team),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final summary = _player == null
-        ? l10n.gamesBattleSummary
-        : '${l10n.gamesBattleSummary}, ${l10n.gamesBattleLevel(50)}';
+    final stats = ref.watch(battleStatsProvider).value;
+    final pool = ref.watch(detailedPoolProvider).value;
+    final detailedIds = {
+      for (final p in pool ?? const <PokemonSummary>[]) p.id,
+    };
+    // Un miembro sin detalle no puede pelear: el equipo se filtra con lo que hay.
+    final team = [
+      for (final m in ref.watch(teamProvider).value ?? const <TeamMember>[])
+        if (detailedIds.contains(m.pokemonId)) m,
+    ];
     return Scaffold(
-      appBar: PokedexHeader(title: l10n.gamesBattleCardTitle, detail: summary),
-      body: _content(context),
+      appBar: PokedexHeader(
+        title: l10n.gamesBattleCardTitle,
+        detail: stats == null || stats.played == 0
+            ? null
+            : l10n.playRecordWins(stats.won),
+      ),
+      body: pool == null
+          ? const SizedBox.shrink()
+          : pool.length < BattleScreen.minimumPool
+          ? SafeArea(
+              child: StateMessage(
+                icon: Icons.sports_kabaddi_outlined,
+                title: l10n.battleTitle,
+                body: l10n.battleNeedDetails,
+                actionLabel: l10n.battleMyTeam,
+                action: () => _push(const TeamScreen()),
+              ),
+            )
+          : _content(context, team, stats),
     );
   }
 
-  Widget _content(BuildContext context) {
+  Widget _content(BuildContext context, List<TeamMember> team, BattleStats? s) {
     final l10n = context.l10n;
-    final pool = _pool;
-    if (pool == null) return const SizedBox.shrink();
-    if (pool.length < BattleScreen.minimumPool) {
-      return SafeArea(
-        child: StateMessage(
-          icon: Icons.sports_kabaddi_outlined,
-          title: l10n.battleTitle,
-          body: l10n.battleNeedDetails,
+    final teamCount = ref.watch(teamProvider).value?.length ?? 0;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+        Gaps.screen,
+        Gaps.screen,
+        Gaps.screen,
+        MediaQuery.paddingOf(context).bottom + Gaps.section,
+      ),
+      children: [
+        _Tile(
+          icon: Icons.groups_outlined,
+          title: l10n.battleMyTeam,
+          body: l10n.battleMyTeamCount(teamCount),
+          onTap: () => _push(const TeamScreen()),
         ),
-      );
-    }
-    if (_player == null) {
-      return SafeArea(
-        child: BattlePicker(pool: pool, onPick: _choose),
-      );
-    }
-    return _arena(context);
-  }
-
-  Widget _arena(BuildContext context) {
-    final l10n = context.l10n;
-    final lang = context.languageCode;
-    final player = _player!;
-    final rival = _rival!;
-    final reduceMotion = shouldReduceMotion(context, ref);
-    final outOfPp = player.moves.every((m) => (_ppLeft[m] ?? m.pp) == 0);
-    final message =
-        _message ??
-        (_won == null
-            ? l10n.battleYourTurn(player.detail.summary.localizedName(lang))
-            : _won!
-            ? l10n.battleWon
-            : l10n.battleLost);
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          BattleScene(
-            player: player,
-            rival: rival,
-            playerHits: _playerHits,
-            rivalHits: _rivalHits,
-            reduceMotion: reduceMotion,
+        const SizedBox(height: Gaps.section),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.battleDifficultyTitle,
+            style: context.text.headlineMedium,
           ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final d in Difficulty.values)
+              ChoicePill(
+                label: difficultyName(l10n, d),
+                selected: d == _difficulty,
+                onTap: () => setState(() => _difficulty = d),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.battleDifficultyHint(_difficulty.rivalLevel),
+          style: context.text.bodyMedium,
+        ),
+        const SizedBox(height: Gaps.section),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.battleModesTitle,
+            style: context.text.headlineMedium,
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final mode in BattleMode.values)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Gaps.screen),
-            child: Column(
-              children: [
-                BattleDialog(
-                  message: message,
-                  reduceMotion: reduceMotion,
-                  showArrow: _busy,
-                ),
-                const SizedBox(height: Gaps.sibling),
-                if (_won == null)
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    mainAxisExtent: BattleMoveTile.height + PokedexKey.depth,
-                    padding: EdgeInsets.zero,
-                    children: [
-                      for (final m in player.moves)
-                        BattleMoveTile(
-                          move: m,
-                          ppLeft: _ppLeft[m] ?? m.pp,
-                          immune:
-                              _engine!.effectiveness(m.type, rival.types) == 0,
-                          // Sin PP en ningún ataque se deja usar cualquiera, para no trabar el combate.
-                          enabled:
-                              !_busy && ((_ppLeft[m] ?? m.pp) > 0 || outOfPp),
-                          onTap: () => _useMove(m),
-                        ),
-                    ],
-                  )
-                else
-                  SizedBox(
-                    width: double.infinity,
-                    child: PokedexKey(
-                      label: l10n.playAgain,
-                      onPressed: () {
-                        playSfx(ref, Sfx.tap);
-                        setState(() => _player = null);
-                      },
-                    ),
-                  ),
-                SizedBox(
-                  height: MediaQuery.paddingOf(context).bottom + Gaps.section,
-                ),
-              ],
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _Tile(
+              icon: modeIcon(mode),
+              title: modeTitle(l10n, mode),
+              body: mode != BattleMode.quick && team.isEmpty
+                  ? l10n.battleModeNeedTeam
+                  : modeBody(l10n, mode),
+              onTap: () => _open(mode, team),
             ),
           ),
-        ],
+        if ((s?.leagueWins ?? 0) > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              l10n.battleLeagueWins(s!.leagueWins),
+              style: context.text.bodyMedium,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Material(
+      color: t.sf,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.surface),
+        side: BorderSide(color: t.ln),
+      ),
+      child: Semantics(
+        button: true,
+        label: '$title, $body',
+        excludeSemantics: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radii.surface),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 72),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: t.sf2,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, color: t.ink),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: context.text.titleMedium),
+                        Text(body, style: context.text.bodyMedium),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: t.mute),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// El combate rápido es un Pokémon contra otro: se elige uno de los que tienen detalle.
+class _QuickPickScreen extends ConsumerWidget {
+  const _QuickPickScreen({required this.difficulty});
+
+  final Difficulty difficulty;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final pool = ref.watch(detailedPoolProvider).value ?? const [];
+    return Scaffold(
+      appBar: PokedexHeader(
+        title: l10n.battleModeQuick,
+        detail: difficultyName(l10n, difficulty),
+      ),
+      body: SafeArea(
+        child: BattlePicker(
+          pool: pool,
+          onPick: (p) {
+            playSfx(ref, Sfx.tap);
+            unawaited(
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => BattleArenaScreen(
+                    mode: BattleMode.quick,
+                    difficulty: difficulty,
+                    team: [TeamMember(pokemonId: p.id)],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

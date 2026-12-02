@@ -101,7 +101,7 @@ class PlayScreen extends ConsumerWidget {
           GameCard(
             typeSlug: 'dark',
             title: l10n.gamesBattleCardTitle,
-            body: l10n.gamesBattleCardBody,
+            body: l10n.battleCardBodyModes,
             art: BattleCardArt(
               left: picks.elementAtOrNull(1),
               right: picks.elementAtOrNull(2) ?? picks.firstOrNull,
@@ -111,6 +111,11 @@ class PlayScreen extends ConsumerWidget {
                 Icons.sports_kabaddi_outlined,
                 l10n.playRecordWins(battles?.won ?? 0),
               ),
+              if ((battles?.leagueWins ?? 0) > 0)
+                GameRecord(
+                  Icons.workspace_premium_outlined,
+                  l10n.battleLeagueWins(battles!.leagueWins),
+                ),
             ],
             needNote: _need(
               l10n,

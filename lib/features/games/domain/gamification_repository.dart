@@ -1,4 +1,5 @@
 import 'achievements.dart';
+import 'team.dart';
 
 class TriviaScore {
   const TriviaScore({
@@ -18,9 +19,16 @@ class TriviaScore {
 }
 
 class BattleStats {
-  const BattleStats({required this.played, required this.won});
+  const BattleStats({
+    required this.played,
+    required this.won,
+    this.leagueWins = 0,
+  });
   final int played;
   final int won;
+
+  /// Veces que completaste la Liga Pokémon.
+  final int leagueWins;
 }
 
 /// Datos propios del usuario: nunca viajan a la API.
@@ -38,4 +46,9 @@ abstract interface class GamificationRepository {
     required int turns,
   });
   Stream<BattleStats> watchBattleStats();
+
+  /// Mi equipo en el orden guardado, hasta [TeamMember.maxSize].
+  Stream<List<TeamMember>> watchTeam();
+  Future<void> saveTeam(List<TeamMember> team);
+  Future<void> saveLeagueWin();
 }

@@ -6388,6 +6388,451 @@ class BattleRecordsCompanion extends UpdateCompanion<BattleRecordRow> {
   }
 }
 
+class $TeamSlotsTable extends TeamSlots
+    with TableInfo<$TeamSlotsTable, TeamSlotRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TeamSlotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<int> slot = GeneratedColumn<int>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pokemonIdMeta = const VerificationMeta(
+    'pokemonId',
+  );
+  @override
+  late final GeneratedColumn<int> pokemonId = GeneratedColumn<int>(
+    'pokemon_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _heldItemMeta = const VerificationMeta(
+    'heldItem',
+  );
+  @override
+  late final GeneratedColumn<String> heldItem = GeneratedColumn<String>(
+    'held_item',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [slot, pokemonId, heldItem];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'team_slots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TeamSlotRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    }
+    if (data.containsKey('pokemon_id')) {
+      context.handle(
+        _pokemonIdMeta,
+        pokemonId.isAcceptableOrUnknown(data['pokemon_id']!, _pokemonIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pokemonIdMeta);
+    }
+    if (data.containsKey('held_item')) {
+      context.handle(
+        _heldItemMeta,
+        heldItem.isAcceptableOrUnknown(data['held_item']!, _heldItemMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {slot};
+  @override
+  TeamSlotRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TeamSlotRow(
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}slot'],
+      )!,
+      pokemonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pokemon_id'],
+      )!,
+      heldItem: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}held_item'],
+      ),
+    );
+  }
+
+  @override
+  $TeamSlotsTable createAlias(String alias) {
+    return $TeamSlotsTable(attachedDatabase, alias);
+  }
+}
+
+class TeamSlotRow extends DataClass implements Insertable<TeamSlotRow> {
+  final int slot;
+  final int pokemonId;
+
+  /// Nombre del `HeldItem`; null si no lleva ninguno.
+  final String? heldItem;
+  const TeamSlotRow({
+    required this.slot,
+    required this.pokemonId,
+    this.heldItem,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['slot'] = Variable<int>(slot);
+    map['pokemon_id'] = Variable<int>(pokemonId);
+    if (!nullToAbsent || heldItem != null) {
+      map['held_item'] = Variable<String>(heldItem);
+    }
+    return map;
+  }
+
+  TeamSlotsCompanion toCompanion(bool nullToAbsent) {
+    return TeamSlotsCompanion(
+      slot: Value(slot),
+      pokemonId: Value(pokemonId),
+      heldItem: heldItem == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heldItem),
+    );
+  }
+
+  factory TeamSlotRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TeamSlotRow(
+      slot: serializer.fromJson<int>(json['slot']),
+      pokemonId: serializer.fromJson<int>(json['pokemonId']),
+      heldItem: serializer.fromJson<String?>(json['heldItem']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'slot': serializer.toJson<int>(slot),
+      'pokemonId': serializer.toJson<int>(pokemonId),
+      'heldItem': serializer.toJson<String?>(heldItem),
+    };
+  }
+
+  TeamSlotRow copyWith({
+    int? slot,
+    int? pokemonId,
+    Value<String?> heldItem = const Value.absent(),
+  }) => TeamSlotRow(
+    slot: slot ?? this.slot,
+    pokemonId: pokemonId ?? this.pokemonId,
+    heldItem: heldItem.present ? heldItem.value : this.heldItem,
+  );
+  TeamSlotRow copyWithCompanion(TeamSlotsCompanion data) {
+    return TeamSlotRow(
+      slot: data.slot.present ? data.slot.value : this.slot,
+      pokemonId: data.pokemonId.present ? data.pokemonId.value : this.pokemonId,
+      heldItem: data.heldItem.present ? data.heldItem.value : this.heldItem,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TeamSlotRow(')
+          ..write('slot: $slot, ')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('heldItem: $heldItem')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(slot, pokemonId, heldItem);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TeamSlotRow &&
+          other.slot == this.slot &&
+          other.pokemonId == this.pokemonId &&
+          other.heldItem == this.heldItem);
+}
+
+class TeamSlotsCompanion extends UpdateCompanion<TeamSlotRow> {
+  final Value<int> slot;
+  final Value<int> pokemonId;
+  final Value<String?> heldItem;
+  const TeamSlotsCompanion({
+    this.slot = const Value.absent(),
+    this.pokemonId = const Value.absent(),
+    this.heldItem = const Value.absent(),
+  });
+  TeamSlotsCompanion.insert({
+    this.slot = const Value.absent(),
+    required int pokemonId,
+    this.heldItem = const Value.absent(),
+  }) : pokemonId = Value(pokemonId);
+  static Insertable<TeamSlotRow> custom({
+    Expression<int>? slot,
+    Expression<int>? pokemonId,
+    Expression<String>? heldItem,
+  }) {
+    return RawValuesInsertable({
+      if (slot != null) 'slot': slot,
+      if (pokemonId != null) 'pokemon_id': pokemonId,
+      if (heldItem != null) 'held_item': heldItem,
+    });
+  }
+
+  TeamSlotsCompanion copyWith({
+    Value<int>? slot,
+    Value<int>? pokemonId,
+    Value<String?>? heldItem,
+  }) {
+    return TeamSlotsCompanion(
+      slot: slot ?? this.slot,
+      pokemonId: pokemonId ?? this.pokemonId,
+      heldItem: heldItem ?? this.heldItem,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (slot.present) {
+      map['slot'] = Variable<int>(slot.value);
+    }
+    if (pokemonId.present) {
+      map['pokemon_id'] = Variable<int>(pokemonId.value);
+    }
+    if (heldItem.present) {
+      map['held_item'] = Variable<String>(heldItem.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TeamSlotsCompanion(')
+          ..write('slot: $slot, ')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('heldItem: $heldItem')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LeagueWinsTable extends LeagueWins
+    with TableInfo<$LeagueWinsTable, LeagueWinRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LeagueWinsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _wonAtMeta = const VerificationMeta('wonAt');
+  @override
+  late final GeneratedColumn<DateTime> wonAt = GeneratedColumn<DateTime>(
+    'won_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, wonAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'league_wins';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LeagueWinRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('won_at')) {
+      context.handle(
+        _wonAtMeta,
+        wonAt.isAcceptableOrUnknown(data['won_at']!, _wonAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wonAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LeagueWinRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LeagueWinRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      wonAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}won_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LeagueWinsTable createAlias(String alias) {
+    return $LeagueWinsTable(attachedDatabase, alias);
+  }
+}
+
+class LeagueWinRow extends DataClass implements Insertable<LeagueWinRow> {
+  final int id;
+  final DateTime wonAt;
+  const LeagueWinRow({required this.id, required this.wonAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['won_at'] = Variable<DateTime>(wonAt);
+    return map;
+  }
+
+  LeagueWinsCompanion toCompanion(bool nullToAbsent) {
+    return LeagueWinsCompanion(id: Value(id), wonAt: Value(wonAt));
+  }
+
+  factory LeagueWinRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LeagueWinRow(
+      id: serializer.fromJson<int>(json['id']),
+      wonAt: serializer.fromJson<DateTime>(json['wonAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'wonAt': serializer.toJson<DateTime>(wonAt),
+    };
+  }
+
+  LeagueWinRow copyWith({int? id, DateTime? wonAt}) =>
+      LeagueWinRow(id: id ?? this.id, wonAt: wonAt ?? this.wonAt);
+  LeagueWinRow copyWithCompanion(LeagueWinsCompanion data) {
+    return LeagueWinRow(
+      id: data.id.present ? data.id.value : this.id,
+      wonAt: data.wonAt.present ? data.wonAt.value : this.wonAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LeagueWinRow(')
+          ..write('id: $id, ')
+          ..write('wonAt: $wonAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, wonAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LeagueWinRow &&
+          other.id == this.id &&
+          other.wonAt == this.wonAt);
+}
+
+class LeagueWinsCompanion extends UpdateCompanion<LeagueWinRow> {
+  final Value<int> id;
+  final Value<DateTime> wonAt;
+  const LeagueWinsCompanion({
+    this.id = const Value.absent(),
+    this.wonAt = const Value.absent(),
+  });
+  LeagueWinsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime wonAt,
+  }) : wonAt = Value(wonAt);
+  static Insertable<LeagueWinRow> custom({
+    Expression<int>? id,
+    Expression<DateTime>? wonAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (wonAt != null) 'won_at': wonAt,
+    });
+  }
+
+  LeagueWinsCompanion copyWith({Value<int>? id, Value<DateTime>? wonAt}) {
+    return LeagueWinsCompanion(id: id ?? this.id, wonAt: wonAt ?? this.wonAt);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (wonAt.present) {
+      map['won_at'] = Variable<DateTime>(wonAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LeagueWinsCompanion(')
+          ..write('id: $id, ')
+          ..write('wonAt: $wonAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SyncMetaTable extends SyncMeta
     with TableInfo<$SyncMetaTable, SyncMetaRow> {
   @override
@@ -7044,6 +7489,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TriviaScoresTable triviaScores = $TriviaScoresTable(this);
   late final $AchievementsTable achievements = $AchievementsTable(this);
   late final $BattleRecordsTable battleRecords = $BattleRecordsTable(this);
+  late final $TeamSlotsTable teamSlots = $TeamSlotsTable(this);
+  late final $LeagueWinsTable leagueWins = $LeagueWinsTable(this);
   late final $SyncMetaTable syncMeta = $SyncMetaTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   late final Index idxPokemonName = Index(
@@ -7098,6 +7545,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     triviaScores,
     achievements,
     battleRecords,
+    teamSlots,
+    leagueWins,
     syncMeta,
     appSettings,
     idxPokemonName,
@@ -10614,6 +11063,305 @@ typedef $$BattleRecordsTableProcessedTableManager =
       BattleRecordRow,
       PrefetchHooks Function()
     >;
+typedef $$TeamSlotsTableCreateCompanionBuilder = TeamSlotsCompanion Function({
+  Value<int> slot,
+  required int pokemonId,
+  Value<String?> heldItem,
+});
+typedef $$TeamSlotsTableUpdateCompanionBuilder = TeamSlotsCompanion Function({
+  Value<int> slot,
+  Value<int> pokemonId,
+  Value<String?> heldItem,
+});
+
+class $$TeamSlotsTableFilterComposer
+    extends Composer<_$AppDatabase, $TeamSlotsTable> {
+  $$TeamSlotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pokemonId => $composableBuilder(
+    column: $table.pokemonId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get heldItem => $composableBuilder(
+    column: $table.heldItem,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TeamSlotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TeamSlotsTable> {
+  $$TeamSlotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pokemonId => $composableBuilder(
+    column: $table.pokemonId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get heldItem => $composableBuilder(
+    column: $table.heldItem,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TeamSlotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TeamSlotsTable> {
+  $$TeamSlotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get slot =>
+      $composableBuilder(column: $table.slot, builder: (column) => column);
+
+  GeneratedColumn<int> get pokemonId =>
+      $composableBuilder(column: $table.pokemonId, builder: (column) => column);
+
+  GeneratedColumn<String> get heldItem =>
+      $composableBuilder(column: $table.heldItem, builder: (column) => column);
+}
+
+class $$TeamSlotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TeamSlotsTable,
+          TeamSlotRow,
+          $$TeamSlotsTableFilterComposer,
+          $$TeamSlotsTableOrderingComposer,
+          $$TeamSlotsTableAnnotationComposer,
+          $$TeamSlotsTableCreateCompanionBuilder,
+          $$TeamSlotsTableUpdateCompanionBuilder,
+          (
+            TeamSlotRow,
+            BaseReferences<_$AppDatabase, $TeamSlotsTable, TeamSlotRow>,
+          ),
+          TeamSlotRow,
+          PrefetchHooks Function()
+        > {
+  $$TeamSlotsTableTableManager(_$AppDatabase db, $TeamSlotsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TeamSlotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TeamSlotsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TeamSlotsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> slot = const Value.absent(),
+                Value<int> pokemonId = const Value.absent(),
+                Value<String?> heldItem = const Value.absent(),
+              }) => TeamSlotsCompanion(
+                slot: slot,
+                pokemonId: pokemonId,
+                heldItem: heldItem,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> slot = const Value.absent(),
+                required int pokemonId,
+                Value<String?> heldItem = const Value.absent(),
+              }) => TeamSlotsCompanion.insert(
+                slot: slot,
+                pokemonId: pokemonId,
+                heldItem: heldItem,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TeamSlotsTable, TeamSlotRow>(table),
+                  BaseReferences<_$AppDatabase, $TeamSlotsTable, TeamSlotRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TeamSlotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TeamSlotsTable,
+      TeamSlotRow,
+      $$TeamSlotsTableFilterComposer,
+      $$TeamSlotsTableOrderingComposer,
+      $$TeamSlotsTableAnnotationComposer,
+      $$TeamSlotsTableCreateCompanionBuilder,
+      $$TeamSlotsTableUpdateCompanionBuilder,
+      (
+        TeamSlotRow,
+        BaseReferences<_$AppDatabase, $TeamSlotsTable, TeamSlotRow>,
+      ),
+      TeamSlotRow,
+      PrefetchHooks Function()
+    >;
+typedef $$LeagueWinsTableCreateCompanionBuilder = LeagueWinsCompanion Function({
+  Value<int> id,
+  required DateTime wonAt,
+});
+typedef $$LeagueWinsTableUpdateCompanionBuilder = LeagueWinsCompanion Function({
+  Value<int> id,
+  Value<DateTime> wonAt,
+});
+
+class $$LeagueWinsTableFilterComposer
+    extends Composer<_$AppDatabase, $LeagueWinsTable> {
+  $$LeagueWinsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get wonAt => $composableBuilder(
+    column: $table.wonAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LeagueWinsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LeagueWinsTable> {
+  $$LeagueWinsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get wonAt => $composableBuilder(
+    column: $table.wonAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LeagueWinsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LeagueWinsTable> {
+  $$LeagueWinsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get wonAt =>
+      $composableBuilder(column: $table.wonAt, builder: (column) => column);
+}
+
+class $$LeagueWinsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LeagueWinsTable,
+          LeagueWinRow,
+          $$LeagueWinsTableFilterComposer,
+          $$LeagueWinsTableOrderingComposer,
+          $$LeagueWinsTableAnnotationComposer,
+          $$LeagueWinsTableCreateCompanionBuilder,
+          $$LeagueWinsTableUpdateCompanionBuilder,
+          (
+            LeagueWinRow,
+            BaseReferences<_$AppDatabase, $LeagueWinsTable, LeagueWinRow>,
+          ),
+          LeagueWinRow,
+          PrefetchHooks Function()
+        > {
+  $$LeagueWinsTableTableManager(_$AppDatabase db, $LeagueWinsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LeagueWinsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LeagueWinsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LeagueWinsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<DateTime> wonAt = const Value.absent(),
+          }) => LeagueWinsCompanion(id: id, wonAt: wonAt),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required DateTime wonAt,
+          }) => LeagueWinsCompanion.insert(id: id, wonAt: wonAt),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LeagueWinsTable, LeagueWinRow>(table),
+                  BaseReferences<_$AppDatabase, $LeagueWinsTable, LeagueWinRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LeagueWinsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LeagueWinsTable,
+      LeagueWinRow,
+      $$LeagueWinsTableFilterComposer,
+      $$LeagueWinsTableOrderingComposer,
+      $$LeagueWinsTableAnnotationComposer,
+      $$LeagueWinsTableCreateCompanionBuilder,
+      $$LeagueWinsTableUpdateCompanionBuilder,
+      (
+        LeagueWinRow,
+        BaseReferences<_$AppDatabase, $LeagueWinsTable, LeagueWinRow>,
+      ),
+      LeagueWinRow,
+      PrefetchHooks Function()
+    >;
 typedef $$SyncMetaTableCreateCompanionBuilder = SyncMetaCompanion Function({
   required String resource,
   Value<DateTime?> lastSyncedAt,
@@ -11022,6 +11770,10 @@ class $AppDatabaseManager {
       $$AchievementsTableTableManager(_db, _db.achievements);
   $$BattleRecordsTableTableManager get battleRecords =>
       $$BattleRecordsTableTableManager(_db, _db.battleRecords);
+  $$TeamSlotsTableTableManager get teamSlots =>
+      $$TeamSlotsTableTableManager(_db, _db.teamSlots);
+  $$LeagueWinsTableTableManager get leagueWins =>
+      $$LeagueWinsTableTableManager(_db, _db.leagueWins);
   $$SyncMetaTableTableManager get syncMeta =>
       $$SyncMetaTableTableManager(_db, _db.syncMeta);
   $$AppSettingsTableTableManager get appSettings =>

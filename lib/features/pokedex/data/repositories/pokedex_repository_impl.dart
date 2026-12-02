@@ -266,4 +266,7 @@ class PokedexRepositoryImpl implements PokedexRepository {
   @override
   Future<void> saveQuery(CatalogQuery query) =>
       _local.writeSetting(_queryKey, jsonEncode(query.toJson()));
+
+  @override
+  Stream<Set<int>> watchDetailedIds() => _local.watchDetailedIds();
 }

@@ -862,5 +862,319 @@
         "type": "int"
       }
     }
-  }
+  },
+  "battleModesTitle": "Modos de batalla",
+  "battleDifficultyTitle": "Dificultad",
+  "battleDifficultyEasy": "Fácil",
+  "battleDifficultyNormal": "Normal",
+  "battleDifficultyHard": "Difícil",
+  "battleDifficultyHint": "El rival pelea a nivel {level}; tu equipo, a nivel 50.",
+  "@battleDifficultyHint": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "battleModeQuick": "Combate rápido",
+  "battleModeQuickBody": "Un Pokémon contra otro. Puedes huir.",
+  "battleModeTeam": "Equipos",
+  "battleModeTeamBody": "Tu equipo contra uno del mismo tamaño.",
+  "battleModeTournament": "Torneo",
+  "battleModeTournamentBody": "Tres rondas seguidas. Tu equipo se cura entre rondas.",
+  "battleModeLeague": "Liga Pokémon",
+  "battleModeLeagueBody": "Cuatro del Alto Mando y el Campeón, sin curar entre combates.",
+  "battleModeNeedTeam": "Primero arma tu equipo",
+  "battleCardBodyModes": "Combate rápido, equipos, torneo y Liga Pokémon.",
+  "battleMyTeam": "Mi equipo",
+  "battleMyTeamCount": "{n} de 6",
+  "@battleMyTeamCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "battleLeagueWins": "{n, plural, =1{1 Liga ganada} other{{n} Ligas ganadas}}",
+  "@battleLeagueWins": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "battleMenuFight": "Luchar",
+  "battleMenuBag": "Mochila",
+  "battleMenuSwitch": "Pokémon",
+  "battleMenuRun": "Huir",
+  "battleBack": "Volver",
+  "battleBagTitle": "Mochila",
+  "battleBagCount": "×{n}",
+  "@battleBagCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "battleBagChooseTarget": "¿En quién lo usas?",
+  "battleSwitchTitle": "Elige un Pokémon",
+  "battleSwitchFainted": "Debilitado",
+  "battleSwitchActive": "En combate",
+  "battleSwitchForced": "{name} se debilitó. Elige al siguiente.",
+  "@battleSwitchForced": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "battleItemNone": "Sin objeto",
+  "battleItemOranBerry": "Baya Aranja",
+  "battleItemOranBerryDesc": "Cura 10 PS la primera vez que bajas de la mitad.",
+  "battleItemSitrusBerry": "Baya Zidra",
+  "battleItemSitrusBerryDesc": "Cura el 25 % de los PS la primera vez que bajas de la mitad.",
+  "battleItemLeftovers": "Restos",
+  "battleItemLeftoversDesc": "Recupera 1/16 de los PS al final de cada turno.",
+  "battleItemFocusSash": "Banda Focus",
+  "battleItemFocusSashDesc": "Aguanta con 1 PS un golpe que te debilitaría desde la vida llena, una vez.",
+  "battleItemChoiceBand": "Banda Elección",
+  "battleItemChoiceBandDesc": "Sube un 50 % el ataque físico.",
+  "battleBagPotion": "Poción",
+  "battleBagPotionDesc": "Cura 20 PS.",
+  "battleBagSuperPotion": "Superpoción",
+  "battleBagSuperPotionDesc": "Cura 60 PS.",
+  "battleBagHyperPotion": "Hiperpoción",
+  "battleBagHyperPotionDesc": "Cura 120 PS.",
+  "battleBagRevive": "Revivir",
+  "battleBagReviveDesc": "Levanta a un debilitado con la mitad de sus PS.",
+  "battleBagFullRestore": "Restaurar todo",
+  "battleBagFullRestoreDesc": "Devuelve todos los PS.",
+  "battleSentOutRival": "{trainer} envía a {name}.",
+  "@battleSentOutRival": {
+    "placeholders": {
+      "trainer": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "battleSentOutPlayer": "¡Adelante, {name}!",
+  "@battleSentOutPlayer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "battleSashHeld": "¡{name} aguantó con 1 PS gracias a la Banda Focus!",
+  "@battleSashHeld": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "battleRecoil": "{name} se hirió por el retroceso.",
+  "@battleRecoil": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "battleStruggle": "{name} no tiene más usos y recurre a Forcejeo.",
+  "@battleStruggle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "battleFainted": "{name} se debilitó.",
+  "@battleFainted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "battleBerryEaten": "{name} comió su {item} y recuperó PS.",
+  "@battleBerryEaten": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "battleLeftoversHealed": "{name} recuperó PS con Restos.",
+  "@battleLeftoversHealed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "battleBagUsedPlayer": "Usaste {item} en {name}.",
+  "@battleBagUsedPlayer": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "battleBagUsedRival": "{trainer} usó {item} en {name}.",
+  "@battleBagUsedRival": {
+    "placeholders": {
+      "trainer": {
+        "type": "String"
+      },
+      "item": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "battleSwitchedPlayer": "¡Vuelve, {from}! ¡Adelante, {to}!",
+  "@battleSwitchedPlayer": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "battleSwitchedRival": "{trainer} cambia a {name}.",
+  "@battleSwitchedRival": {
+    "placeholders": {
+      "trainer": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "battleFleeOk": "¡Escapaste sin problemas!",
+  "battleFleeFail": "¡No pudiste escapar!",
+  "battleFled": "Escapaste del combate.",
+  "battleRound": "Ronda {n} de {total}",
+  "@battleRound": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "battleLeagueElite": "Alto Mando {n} de {total}",
+  "@battleLeagueElite": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "battleLeagueChampion": "Campeón de la Liga",
+  "battleVersus": "contra {trainer}",
+  "@battleVersus": {
+    "placeholders": {
+      "trainer": {
+        "type": "String"
+      }
+    }
+  },
+  "battleContinue": "Siguiente combate",
+  "battleExit": "Salir",
+  "battleHealedBetween": "Tu equipo se curó entre rondas.",
+  "battleTournamentWon": "¡Ganaste el torneo!",
+  "battleTournamentLost": "Quedaste eliminado del torneo.",
+  "battleLeagueWon": "¡Eres el Campeón de la Liga!",
+  "battleLeagueLost": "La Liga terminó para ti.",
+  "battleNotEnoughRivals": "No hay Pokémon con detalle suficientes para armar al rival.",
+  "battleLoading": "Preparando el combate…",
+  "teamTitle": "Mi equipo",
+  "teamEmpty": "Aún no tienes equipo. Agrega hasta 6 Pokémon con detalle descargado.",
+  "teamAdd": "Agregar Pokémon",
+  "teamFull": "Tu equipo ya tiene 6 Pokémon.",
+  "teamRemove": "Quitar a {name} del equipo",
+  "@teamRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamItemTitle": "Objeto de {name}",
+  "@teamItemTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamItemChange": "Cambiar objeto de {name}",
+  "@teamItemChange": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamPickerTitle": "Elegir Pokémon",
+  "teamSearchHint": "Nombre o número",
+  "teamFilterAllTypes": "Todos los tipos",
+  "teamFilterAllGens": "Todas las generaciones",
+  "teamGeneration": "Gen. {n}",
+  "@teamGeneration": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "teamNoResults": "Ningún Pokémon coincide con ese filtro.",
+  "teamNeedsDownload": "Sin detalle: se descarga al elegirlo.",
+  "teamDownloading": "Descargando a {name}…",
+  "@teamDownloading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamDownloadFailed": "No se pudo descargar a {name}. Revisa tu conexión.",
+  "@teamDownloadFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamAdded": "{name} entró a tu equipo.",
+  "@teamAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamInTeam": "Ya está en tu equipo"
 }
