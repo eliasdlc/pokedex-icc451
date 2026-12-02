@@ -1969,6 +1969,30 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Abrir Ajustes'**
   String get openSettings;
+
+  /// No description provided for @filterTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtros'**
+  String get filterTitle;
+
+  /// No description provided for @filterTypesSection.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipos'**
+  String get filterTypesSection;
+
+  /// No description provided for @filterButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtros y orden'**
+  String get filterButton;
+
+  /// No description provided for @filterButtonActive.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{Filtros y orden, 1 activo} other{Filtros y orden, {count} activos}}'**
+  String filterButtonActive(int count);
 }
 
 class _AppLocalizationsDelegate

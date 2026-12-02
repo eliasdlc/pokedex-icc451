@@ -15,8 +15,7 @@ import '../widgets/pokemon_list_card.dart';
 import 'catalog_controller.dart';
 import 'catalog_header.dart';
 import 'catalog_notices.dart';
-import 'sort_sheet.dart';
-import 'type_sheet.dart';
+import 'filter_sheet.dart';
 
 class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
@@ -84,25 +83,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final count = ref.watch(catalogCountProvider).value;
     final indicator = ref.watch(indicatorProvider);
     final sync = ref.watch(syncStateProvider).value ?? const SyncState();
-    final types = ref.watch(typesProvider).value ?? const [];
     final t = context.tokens;
 
     final online = indicator.origin == DataOrigin.liveAndLocal;
     // Base vacía y sin red: no hay nada que buscar ni que ordenar todavía.
     final noData = (items.value?.isEmpty ?? false) && sync.localCount == 0;
     final controlsOff = noData && !online;
-
-    final typeIds = view.query.typeIds;
-    final typeLabel = switch (typeIds.length) {
-      0 => l10n.navegacionAllTypes,
-      1 =>
-        types
-                .where((type) => type.id == typeIds.first)
-                .map((type) => type.localizedName(context.languageCode))
-                .firstOrNull ??
-            l10n.navegacionTypesCount(1),
-      final n => l10n.navegacionTypesCount(n),
-    };
 
     return Scaffold(
       appBar: PokedexHeader(
@@ -134,41 +120,28 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CatalogSearchField(
-                      controller: _search,
-                      enabled: !controlsOff,
-                      onChanged: _onSearchChanged,
-                      onClear: _clearSearch,
-                    ),
-                    const SizedBox(height: Gaps.sibling),
-                    // Wrap y no Row: con el texto al 200 % las dos píldoras
-                    // no caben en una línea y la segunda baja.
-                    SizedBox(
-                      // Ancho completo: sin él la Wrap se encoge a su contenido
-                      // y spaceBetween no separa las píldoras a los bordes.
-                      width: double.infinity,
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        spacing: Gaps.row,
-                        children: [
-                          FilterPill(
-                            label: typeLabel,
-                            onTap: controlsOff
-                                ? null
-                                : () => showTypeSheet(context),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CatalogSearchField(
+                            controller: _search,
+                            enabled: !controlsOff,
+                            onChanged: _onSearchChanged,
+                            onClear: _clearSearch,
                           ),
-                          FilterPill(
-                            label: sortLabel(l10n, view.query),
-                            onTap: controlsOff
-                                ? null
-                                : () => showSortSheet(context),
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: Gaps.sibling),
+                        FilterButton(
+                          active: view.query.activeCount,
+                          onTap: controlsOff
+                              ? null
+                              : () => showFilterSheet(context),
+                        ),
+                      ],
                     ),
                     if (count != null && !controlsOff)
                       Padding(
-                        padding: const EdgeInsets.only(top: 4),
+                        padding: const EdgeInsets.only(top: 8),
                         child: Text(
                           l10n.resultsCount(count),
                           style: context.text.labelMedium,

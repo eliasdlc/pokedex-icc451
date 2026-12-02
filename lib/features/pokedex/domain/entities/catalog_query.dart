@@ -27,6 +27,16 @@ class CatalogQuery {
       abilityId != null ||
       favoritesOnly;
 
+  bool get isDefaultOrder => sort == CatalogSort.number && ascending;
+
+  /// Lo que cuenta el botón de filtros: cada tipo, cada filtro y un orden distinto al de número.
+  int get activeCount =>
+      typeIds.length +
+      (generationId == null ? 0 : 1) +
+      (abilityId == null ? 0 : 1) +
+      (favoritesOnly ? 1 : 0) +
+      (isDefaultOrder ? 0 : 1);
+
   CatalogQuery copyWith({
     String? search,
     Set<int>? typeIds,

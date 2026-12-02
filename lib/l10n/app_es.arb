@@ -795,5 +795,16 @@
   "playSoonBody": "Aquí van a vivir la trivia y los juegos, también sin conexión. Mientras tanto, explora la Pokédex.",
   "profileSoonBody": "Aquí vas a ver tu ficha de entrenador y tus logros. Ajustes ya funciona: tema, idioma y el Laboratorio.",
   "openPokedex": "Ir a la Pokédex",
-  "openSettings": "Abrir Ajustes"
+  "openSettings": "Abrir Ajustes",
+  "filterTitle": "Filtros",
+  "filterTypesSection": "Tipos",
+  "filterButton": "Filtros y orden",
+  "filterButtonActive": "{count, plural, =1{Filtros y orden, 1 activo} other{Filtros y orden, {count} activos}}",
+  "@filterButtonActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
