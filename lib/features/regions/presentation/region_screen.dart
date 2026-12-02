@@ -11,6 +11,7 @@ import '../../pokedex/presentation/detail/detail_screen.dart';
 import '../../pokedex/presentation/widgets/pokemon_list_card.dart';
 import '../domain/region_info.dart';
 import 'region_card.dart';
+import 'region_map.dart';
 import 'regions_providers.dart';
 
 class RegionScreen extends ConsumerStatefulWidget {
@@ -52,6 +53,8 @@ class _RegionScreenState extends ConsumerState<RegionScreen> {
             padding: const EdgeInsets.all(Gaps.screen),
             sliver: SliverList.list(
               children: [
+                RegionMapHeader(region: region),
+                const SizedBox(height: Gaps.sibling),
                 RegionCard(region: region, saved: saved),
                 const SizedBox(height: Gaps.sibling),
                 _Progress(region: region, saved: saved),

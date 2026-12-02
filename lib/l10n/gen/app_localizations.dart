@@ -2065,6 +2065,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Guardar'**
   String get trainerSave;
+
+  /// No description provided for @regionMapOpen.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver el mapa de {region} a pantalla completa'**
+  String regionMapOpen(String region);
+
+  /// No description provided for @regionMapLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Mapa de {region}'**
+  String regionMapLabel(String region);
+
+  /// No description provided for @regionMapClose.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar mapa'**
+  String get regionMapClose;
 }
 
 class _AppLocalizationsDelegate

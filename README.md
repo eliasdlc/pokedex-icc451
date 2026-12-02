@@ -429,6 +429,12 @@ Declaración que pide el §17.6 del enunciado.
   `PokeAPI/sprites` y `PokeAPI/cries`). Pokémon es marca de Nintendo, Game Freak
   y The Pokémon Company; este es un proyecto académico sin fines de lucro.
 * Fondo de batalla: Pokémon Showdown (`play.pokemonshowdown.com/fx/bg-meadow.png`).
+* Sprites de entrenador (`assets/trainers`: Rojo, Lucho, Liza y Maya): sprites
+  de Quinta generación de Pokémon Showdown
+  (`play.pokemonshowdown.com/sprites/trainers/`), sin cambios.
+* Mapas de región (`assets/regions`): arte oficial de cada región tomado de
+  Bulbagarden Archives (`archives.bulbagarden.net`), reducido a 1000 px de
+  ancho y guardado como JPEG de calidad 82.
 * Iconos de tipo: trazos convertidos de duiker101/pokemon-type-svg-icons.
 * Inspiración visual: "Pokedex | Pokemon App" de Junior Saraiva (Behance).
 

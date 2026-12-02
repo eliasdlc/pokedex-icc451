@@ -327,5 +327,8 @@
   "trainerDawn": "Dawn",
   "trainerEdit": "Edit trainer",
   "trainerEditTitle": "Your trainer",
-  "trainerSave": "Save"
+  "trainerSave": "Save",
+  "regionMapOpen": "Open the {region} map full screen",
+  "regionMapLabel": "Map of {region}",
+  "regionMapClose": "Close map"
 }

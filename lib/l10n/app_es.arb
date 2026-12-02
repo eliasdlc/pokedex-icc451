@@ -818,5 +818,22 @@
   "trainerDawn": "Maya",
   "trainerEdit": "Editar entrenador",
   "trainerEditTitle": "Tu entrenador",
-  "trainerSave": "Guardar"
+  "trainerSave": "Guardar",
+  "regionMapOpen": "Ver el mapa de {region} a pantalla completa",
+  "@regionMapOpen": {
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "regionMapLabel": "Mapa de {region}",
+  "@regionMapLabel": {
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "regionMapClose": "Cerrar mapa"
 }

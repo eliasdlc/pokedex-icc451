@@ -1184,4 +1184,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get trainerSave => 'Guardar';
+
+  @override
+  String regionMapOpen(String region) {
+    return 'Ver el mapa de $region a pantalla completa';
+  }
+
+  @override
+  String regionMapLabel(String region) {
+    return 'Mapa de $region';
+  }
+
+  @override
+  String get regionMapClose => 'Cerrar mapa';
 }
