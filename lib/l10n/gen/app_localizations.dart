@@ -2083,6 +2083,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Cerrar mapa'**
   String get regionMapClose;
+
+  /// No description provided for @sfxSetting.
+  ///
+  /// In es, this message translates to:
+  /// **'Efectos de sonido'**
+  String get sfxSetting;
+
+  /// No description provided for @sfxSettingHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Suenan en la trivia y en las batallas'**
+  String get sfxSettingHint;
 }
 
 class _AppLocalizationsDelegate

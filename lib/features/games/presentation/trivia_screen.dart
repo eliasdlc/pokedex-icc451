@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/di/providers.dart';
 import '../../../app/home_tab.dart';
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/audio/sound_effects.dart';
 import '../../../shared/l10n_x.dart';
 import '../../../shared/widgets/game_dialog_box.dart';
 import '../../../shared/widgets/pokedex_header.dart';
@@ -101,8 +102,15 @@ class _TriviaScreenState extends ConsumerState<TriviaScreen> {
       _picked = null;
       _remainingMs = TriviaEngine.secondsPerQuestion * 1000;
     });
+    prefetchCry(ref, _round[_index].answer);
     _timer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
       setState(() => _remainingMs -= 100);
+      // Un tic por cada uno de los últimos tres segundos.
+      if (_remainingMs > 0 &&
+          _remainingMs <= 3000 &&
+          _remainingMs % 1000 == 0) {
+        playSfx(ref, Sfx.tick);
+      }
       if (_remainingMs <= 0) _answer(null);
     });
   }
@@ -140,7 +148,28 @@ class _TriviaScreenState extends ConsumerState<TriviaScreen> {
     });
     if (correct) unawaited(_unlock(Achievement.firstCorrect));
     if (_streak >= 5) unawaited(_unlock(Achievement.streak5));
+    unawaited(_revealSounds(correct: correct, answer: question.answer));
     Future<void>.delayed(const Duration(milliseconds: 1400), _next);
+  }
+
+  /// Resultado, luego la silueta que se revela y por último el grito.
+  Future<void> _revealSounds({
+    required bool correct,
+    required PokemonSummary answer,
+  }) async {
+    playSfx(
+      ref,
+      !correct
+          ? Sfx.wrong
+          : _streak >= 3
+          ? Sfx.streak
+          : Sfx.correct,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (!mounted) return;
+    playSfx(ref, Sfx.reveal);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    if (mounted) playCryIfReady(ref, answer);
   }
 
   Future<void> _next() async {
@@ -156,6 +185,11 @@ class _TriviaScreenState extends ConsumerState<TriviaScreen> {
       _phase = _Phase.finished;
       _savedAt = playedAt;
     });
+    if (_correct == _round.length) {
+      playSfx(ref, Sfx.medal);
+    } else if (_correct * 2 >= _round.length) {
+      playSfx(ref, Sfx.victory);
+    }
     await ref
         .read(gamificationRepositoryProvider)
         .saveTriviaScore(

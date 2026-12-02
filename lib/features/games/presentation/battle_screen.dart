@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/di/providers.dart';
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/audio/sound_effects.dart';
 import '../../../shared/l10n_x.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../../shared/widgets/pokedex_key.dart';
@@ -66,6 +67,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
   }
 
   Future<void> _choose(PokemonSummary pick) async {
+    playSfx(ref, Sfx.tap);
     // Se lee de la base: typesProvider podría no haber emitido aún.
     final allTypes = await ref
         .read(pokedexRepositoryProvider)
@@ -89,6 +91,8 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
         ..clear()
         ..addAll({for (final m in player.moves) m: m.pp});
     });
+    unawaited(playCry(ref, player.detail.summary));
+    unawaited(playCry(ref, rival.detail.summary));
   }
 
   /// Espera a que el mensaje aparezca y se lea, para que cada cambio de PS caiga con su texto.
@@ -144,6 +148,20 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
           }
         }
       });
+      if (result.damage > 0) {
+        playSfx(
+          ref,
+          result.effectiveness > 1
+              ? Sfx.hitSuper
+              : result.effectiveness < 1
+              ? Sfx.hitWeak
+              : Sfx.hit,
+        );
+      }
+      if (defender.fainted) {
+        playSfx(ref, Sfx.faint);
+        unawaited(playCry(ref, defender.detail.summary));
+      }
       final notes = <String>[
         if (result.damage > 0) l10n.battleDamage(result.damage),
         if (result.missed)
@@ -169,6 +187,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
 
     if (player.fainted || rival.fainted) {
       final won = rival.fainted;
+      playSfx(ref, won ? Sfx.victory : Sfx.defeat);
       setState(() {
         _won = won;
         _message = won ? l10n.battleWon : l10n.battleLost;
@@ -301,7 +320,10 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                     width: double.infinity,
                     child: PokedexKey(
                       label: l10n.playAgain,
-                      onPressed: () => setState(() => _player = null),
+                      onPressed: () {
+                        playSfx(ref, Sfx.tap);
+                        setState(() => _player = null);
+                      },
                     ),
                   ),
                 SizedBox(

@@ -1197,4 +1197,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get regionMapClose => 'Cerrar mapa';
+
+  @override
+  String get sfxSetting => 'Efectos de sonido';
+
+  @override
+  String get sfxSettingHint => 'Suenan en la trivia y en las batallas';
 }
