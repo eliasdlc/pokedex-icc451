@@ -2,7 +2,9 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../domain/achievements.dart';
+import '../domain/battle_items.dart';
 import '../domain/gamification_repository.dart';
+import '../domain/team.dart';
 
 class DriftGamificationRepository implements GamificationRepository {
   DriftGamificationRepository(this._db);
@@ -92,12 +94,53 @@ class DriftGamificationRepository implements GamificationRepository {
 
   @override
   Stream<BattleStats> watchBattleStats() => _db
-      .select(_db.battleRecords)
-      .watch()
+      .customSelect(
+        'SELECT (SELECT COUNT(*) FROM battle_records) AS played, '
+        '(SELECT COUNT(*) FROM battle_records WHERE won = 1) AS won, '
+        '(SELECT COUNT(*) FROM league_wins) AS leagues',
+        readsFrom: {_db.battleRecords, _db.leagueWins},
+      )
+      .watchSingle()
       .map(
-        (rows) => BattleStats(
-          played: rows.length,
-          won: rows.where((r) => r.won).length,
+        (r) => BattleStats(
+          played: r.read<int>('played'),
+          won: r.read<int>('won'),
+          leagueWins: r.read<int>('leagues'),
         ),
       );
+
+  @override
+  Stream<List<TeamMember>> watchTeam() =>
+      (_db.select(
+        _db.teamSlots,
+      )..orderBy([(t) => OrderingTerm.asc(t.slot)])).watch().map(
+        (rows) => [
+          for (final r in rows)
+            TeamMember(
+              pokemonId: r.pokemonId,
+              heldItem: HeldItem.values.asNameMap()[r.heldItem],
+            ),
+        ],
+      );
+
+  @override
+  Future<void> saveTeam(List<TeamMember> team) => _db.transaction(() async {
+    await _db.delete(_db.teamSlots).go();
+    for (var i = 0; i < team.length && i < TeamMember.maxSize; i++) {
+      await _db
+          .into(_db.teamSlots)
+          .insert(
+            TeamSlotsCompanion.insert(
+              slot: Value(i),
+              pokemonId: team[i].pokemonId,
+              heldItem: Value(team[i].heldItem?.name),
+            ),
+          );
+    }
+  });
+
+  @override
+  Future<void> saveLeagueWin() => _db
+      .into(_db.leagueWins)
+      .insert(LeagueWinsCompanion.insert(wonAt: DateTime.now()));
 }

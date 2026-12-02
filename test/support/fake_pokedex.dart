@@ -150,6 +150,9 @@ class FakePokedexRepository implements PokedexRepository {
 
   @override
   Future<Map<(int, int), int>> typeEfficacy() => throw UnimplementedError();
+
+  @override
+  Stream<Set<int>> watchDetailedIds() => Stream.value(const {});
 }
 
 PokemonSummary _withFavorite(PokemonSummary p, bool isFavorite) =>

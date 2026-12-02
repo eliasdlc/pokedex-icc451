@@ -2119,6 +2119,594 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'{n, plural, =1{Necesitas 1 Pokémon más} other{Necesitas {n} Pokémon más}}'**
   String playNeedMore(int n);
+
+  /// No description provided for @battleModesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modos de batalla'**
+  String get battleModesTitle;
+
+  /// No description provided for @battleDifficultyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Dificultad'**
+  String get battleDifficultyTitle;
+
+  /// No description provided for @battleDifficultyEasy.
+  ///
+  /// In es, this message translates to:
+  /// **'Fácil'**
+  String get battleDifficultyEasy;
+
+  /// No description provided for @battleDifficultyNormal.
+  ///
+  /// In es, this message translates to:
+  /// **'Normal'**
+  String get battleDifficultyNormal;
+
+  /// No description provided for @battleDifficultyHard.
+  ///
+  /// In es, this message translates to:
+  /// **'Difícil'**
+  String get battleDifficultyHard;
+
+  /// No description provided for @battleDifficultyHint.
+  ///
+  /// In es, this message translates to:
+  /// **'El rival pelea a nivel {level}; tu equipo, a nivel 50.'**
+  String battleDifficultyHint(int level);
+
+  /// No description provided for @battleModeQuick.
+  ///
+  /// In es, this message translates to:
+  /// **'Combate rápido'**
+  String get battleModeQuick;
+
+  /// No description provided for @battleModeQuickBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Un Pokémon contra otro. Puedes huir.'**
+  String get battleModeQuickBody;
+
+  /// No description provided for @battleModeTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Equipos'**
+  String get battleModeTeam;
+
+  /// No description provided for @battleModeTeamBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu equipo contra uno del mismo tamaño.'**
+  String get battleModeTeamBody;
+
+  /// No description provided for @battleModeTournament.
+  ///
+  /// In es, this message translates to:
+  /// **'Torneo'**
+  String get battleModeTournament;
+
+  /// No description provided for @battleModeTournamentBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Tres rondas seguidas. Tu equipo se cura entre rondas.'**
+  String get battleModeTournamentBody;
+
+  /// No description provided for @battleModeLeague.
+  ///
+  /// In es, this message translates to:
+  /// **'Liga Pokémon'**
+  String get battleModeLeague;
+
+  /// No description provided for @battleModeLeagueBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuatro del Alto Mando y el Campeón, sin curar entre combates.'**
+  String get battleModeLeagueBody;
+
+  /// No description provided for @battleModeNeedTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Primero arma tu equipo'**
+  String get battleModeNeedTeam;
+
+  /// No description provided for @battleCardBodyModes.
+  ///
+  /// In es, this message translates to:
+  /// **'Combate rápido, equipos, torneo y Liga Pokémon.'**
+  String get battleCardBodyModes;
+
+  /// No description provided for @battleMyTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi equipo'**
+  String get battleMyTeam;
+
+  /// No description provided for @battleMyTeamCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} de 6'**
+  String battleMyTeamCount(int n);
+
+  /// No description provided for @battleLeagueWins.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 Liga ganada} other{{n} Ligas ganadas}}'**
+  String battleLeagueWins(int n);
+
+  /// No description provided for @battleMenuFight.
+  ///
+  /// In es, this message translates to:
+  /// **'Luchar'**
+  String get battleMenuFight;
+
+  /// No description provided for @battleMenuBag.
+  ///
+  /// In es, this message translates to:
+  /// **'Mochila'**
+  String get battleMenuBag;
+
+  /// No description provided for @battleMenuSwitch.
+  ///
+  /// In es, this message translates to:
+  /// **'Pokémon'**
+  String get battleMenuSwitch;
+
+  /// No description provided for @battleMenuRun.
+  ///
+  /// In es, this message translates to:
+  /// **'Huir'**
+  String get battleMenuRun;
+
+  /// No description provided for @battleBack.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver'**
+  String get battleBack;
+
+  /// No description provided for @battleBagTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mochila'**
+  String get battleBagTitle;
+
+  /// No description provided for @battleBagCount.
+  ///
+  /// In es, this message translates to:
+  /// **'×{n}'**
+  String battleBagCount(int n);
+
+  /// No description provided for @battleBagChooseTarget.
+  ///
+  /// In es, this message translates to:
+  /// **'¿En quién lo usas?'**
+  String get battleBagChooseTarget;
+
+  /// No description provided for @battleSwitchTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige un Pokémon'**
+  String get battleSwitchTitle;
+
+  /// No description provided for @battleSwitchFainted.
+  ///
+  /// In es, this message translates to:
+  /// **'Debilitado'**
+  String get battleSwitchFainted;
+
+  /// No description provided for @battleSwitchActive.
+  ///
+  /// In es, this message translates to:
+  /// **'En combate'**
+  String get battleSwitchActive;
+
+  /// No description provided for @battleSwitchForced.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} se debilitó. Elige al siguiente.'**
+  String battleSwitchForced(String name);
+
+  /// No description provided for @battleItemNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin objeto'**
+  String get battleItemNone;
+
+  /// No description provided for @battleItemOranBerry.
+  ///
+  /// In es, this message translates to:
+  /// **'Baya Aranja'**
+  String get battleItemOranBerry;
+
+  /// No description provided for @battleItemOranBerryDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Cura 10 PS la primera vez que bajas de la mitad.'**
+  String get battleItemOranBerryDesc;
+
+  /// No description provided for @battleItemSitrusBerry.
+  ///
+  /// In es, this message translates to:
+  /// **'Baya Zidra'**
+  String get battleItemSitrusBerry;
+
+  /// No description provided for @battleItemSitrusBerryDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Cura el 25 % de los PS la primera vez que bajas de la mitad.'**
+  String get battleItemSitrusBerryDesc;
+
+  /// No description provided for @battleItemLeftovers.
+  ///
+  /// In es, this message translates to:
+  /// **'Restos'**
+  String get battleItemLeftovers;
+
+  /// No description provided for @battleItemLeftoversDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Recupera 1/16 de los PS al final de cada turno.'**
+  String get battleItemLeftoversDesc;
+
+  /// No description provided for @battleItemFocusSash.
+  ///
+  /// In es, this message translates to:
+  /// **'Banda Focus'**
+  String get battleItemFocusSash;
+
+  /// No description provided for @battleItemFocusSashDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Aguanta con 1 PS un golpe que te debilitaría desde la vida llena, una vez.'**
+  String get battleItemFocusSashDesc;
+
+  /// No description provided for @battleItemChoiceBand.
+  ///
+  /// In es, this message translates to:
+  /// **'Banda Elección'**
+  String get battleItemChoiceBand;
+
+  /// No description provided for @battleItemChoiceBandDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Sube un 50 % el ataque físico.'**
+  String get battleItemChoiceBandDesc;
+
+  /// No description provided for @battleBagPotion.
+  ///
+  /// In es, this message translates to:
+  /// **'Poción'**
+  String get battleBagPotion;
+
+  /// No description provided for @battleBagPotionDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Cura 20 PS.'**
+  String get battleBagPotionDesc;
+
+  /// No description provided for @battleBagSuperPotion.
+  ///
+  /// In es, this message translates to:
+  /// **'Superpoción'**
+  String get battleBagSuperPotion;
+
+  /// No description provided for @battleBagSuperPotionDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Cura 60 PS.'**
+  String get battleBagSuperPotionDesc;
+
+  /// No description provided for @battleBagHyperPotion.
+  ///
+  /// In es, this message translates to:
+  /// **'Hiperpoción'**
+  String get battleBagHyperPotion;
+
+  /// No description provided for @battleBagHyperPotionDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Cura 120 PS.'**
+  String get battleBagHyperPotionDesc;
+
+  /// No description provided for @battleBagRevive.
+  ///
+  /// In es, this message translates to:
+  /// **'Revivir'**
+  String get battleBagRevive;
+
+  /// No description provided for @battleBagReviveDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Levanta a un debilitado con la mitad de sus PS.'**
+  String get battleBagReviveDesc;
+
+  /// No description provided for @battleBagFullRestore.
+  ///
+  /// In es, this message translates to:
+  /// **'Restaurar todo'**
+  String get battleBagFullRestore;
+
+  /// No description provided for @battleBagFullRestoreDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Devuelve todos los PS.'**
+  String get battleBagFullRestoreDesc;
+
+  /// No description provided for @battleSentOutRival.
+  ///
+  /// In es, this message translates to:
+  /// **'{trainer} envía a {name}.'**
+  String battleSentOutRival(String trainer, String name);
+
+  /// No description provided for @battleSentOutPlayer.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Adelante, {name}!'**
+  String battleSentOutPlayer(String name);
+
+  /// No description provided for @battleSashHeld.
+  ///
+  /// In es, this message translates to:
+  /// **'¡{name} aguantó con 1 PS gracias a la Banda Focus!'**
+  String battleSashHeld(String name);
+
+  /// No description provided for @battleRecoil.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} se hirió por el retroceso.'**
+  String battleRecoil(String name);
+
+  /// No description provided for @battleStruggle.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} no tiene más usos y recurre a Forcejeo.'**
+  String battleStruggle(String name);
+
+  /// No description provided for @battleFainted.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} se debilitó.'**
+  String battleFainted(String name);
+
+  /// No description provided for @battleBerryEaten.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} comió su {item} y recuperó PS.'**
+  String battleBerryEaten(String name, String item);
+
+  /// No description provided for @battleLeftoversHealed.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} recuperó PS con Restos.'**
+  String battleLeftoversHealed(String name);
+
+  /// No description provided for @battleBagUsedPlayer.
+  ///
+  /// In es, this message translates to:
+  /// **'Usaste {item} en {name}.'**
+  String battleBagUsedPlayer(String item, String name);
+
+  /// No description provided for @battleBagUsedRival.
+  ///
+  /// In es, this message translates to:
+  /// **'{trainer} usó {item} en {name}.'**
+  String battleBagUsedRival(String trainer, String item, String name);
+
+  /// No description provided for @battleSwitchedPlayer.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Vuelve, {from}! ¡Adelante, {to}!'**
+  String battleSwitchedPlayer(String from, String to);
+
+  /// No description provided for @battleSwitchedRival.
+  ///
+  /// In es, this message translates to:
+  /// **'{trainer} cambia a {name}.'**
+  String battleSwitchedRival(String trainer, String name);
+
+  /// No description provided for @battleFleeOk.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Escapaste sin problemas!'**
+  String get battleFleeOk;
+
+  /// No description provided for @battleFleeFail.
+  ///
+  /// In es, this message translates to:
+  /// **'¡No pudiste escapar!'**
+  String get battleFleeFail;
+
+  /// No description provided for @battleFled.
+  ///
+  /// In es, this message translates to:
+  /// **'Escapaste del combate.'**
+  String get battleFled;
+
+  /// No description provided for @battleRound.
+  ///
+  /// In es, this message translates to:
+  /// **'Ronda {n} de {total}'**
+  String battleRound(int n, int total);
+
+  /// No description provided for @battleLeagueElite.
+  ///
+  /// In es, this message translates to:
+  /// **'Alto Mando {n} de {total}'**
+  String battleLeagueElite(int n, int total);
+
+  /// No description provided for @battleLeagueChampion.
+  ///
+  /// In es, this message translates to:
+  /// **'Campeón de la Liga'**
+  String get battleLeagueChampion;
+
+  /// No description provided for @battleVersus.
+  ///
+  /// In es, this message translates to:
+  /// **'contra {trainer}'**
+  String battleVersus(String trainer);
+
+  /// No description provided for @battleContinue.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente combate'**
+  String get battleContinue;
+
+  /// No description provided for @battleExit.
+  ///
+  /// In es, this message translates to:
+  /// **'Salir'**
+  String get battleExit;
+
+  /// No description provided for @battleHealedBetween.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu equipo se curó entre rondas.'**
+  String get battleHealedBetween;
+
+  /// No description provided for @battleTournamentWon.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Ganaste el torneo!'**
+  String get battleTournamentWon;
+
+  /// No description provided for @battleTournamentLost.
+  ///
+  /// In es, this message translates to:
+  /// **'Quedaste eliminado del torneo.'**
+  String get battleTournamentLost;
+
+  /// No description provided for @battleLeagueWon.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Eres el Campeón de la Liga!'**
+  String get battleLeagueWon;
+
+  /// No description provided for @battleLeagueLost.
+  ///
+  /// In es, this message translates to:
+  /// **'La Liga terminó para ti.'**
+  String get battleLeagueLost;
+
+  /// No description provided for @battleNotEnoughRivals.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay Pokémon con detalle suficientes para armar al rival.'**
+  String get battleNotEnoughRivals;
+
+  /// No description provided for @battleLoading.
+  ///
+  /// In es, this message translates to:
+  /// **'Preparando el combate…'**
+  String get battleLoading;
+
+  /// No description provided for @teamTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi equipo'**
+  String get teamTitle;
+
+  /// No description provided for @teamEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no tienes equipo. Agrega hasta 6 Pokémon con detalle descargado.'**
+  String get teamEmpty;
+
+  /// No description provided for @teamAdd.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar Pokémon'**
+  String get teamAdd;
+
+  /// No description provided for @teamFull.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu equipo ya tiene 6 Pokémon.'**
+  String get teamFull;
+
+  /// No description provided for @teamRemove.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar a {name} del equipo'**
+  String teamRemove(String name);
+
+  /// No description provided for @teamItemTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Objeto de {name}'**
+  String teamItemTitle(String name);
+
+  /// No description provided for @teamItemChange.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar objeto de {name}'**
+  String teamItemChange(String name);
+
+  /// No description provided for @teamPickerTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir Pokémon'**
+  String get teamPickerTitle;
+
+  /// No description provided for @teamSearchHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre o número'**
+  String get teamSearchHint;
+
+  /// No description provided for @teamFilterAllTypes.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los tipos'**
+  String get teamFilterAllTypes;
+
+  /// No description provided for @teamFilterAllGens.
+  ///
+  /// In es, this message translates to:
+  /// **'Todas las generaciones'**
+  String get teamFilterAllGens;
+
+  /// No description provided for @teamGeneration.
+  ///
+  /// In es, this message translates to:
+  /// **'Gen. {n}'**
+  String teamGeneration(int n);
+
+  /// No description provided for @teamNoResults.
+  ///
+  /// In es, this message translates to:
+  /// **'Ningún Pokémon coincide con ese filtro.'**
+  String get teamNoResults;
+
+  /// No description provided for @teamNeedsDownload.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin detalle: se descarga al elegirlo.'**
+  String get teamNeedsDownload;
+
+  /// No description provided for @teamDownloading.
+  ///
+  /// In es, this message translates to:
+  /// **'Descargando a {name}…'**
+  String teamDownloading(String name);
+
+  /// No description provided for @teamDownloadFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo descargar a {name}. Revisa tu conexión.'**
+  String teamDownloadFailed(String name);
+
+  /// No description provided for @teamAdded.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} entró a tu equipo.'**
+  String teamAdded(String name);
+
+  /// No description provided for @teamInTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya está en tu equipo'**
+  String get teamInTeam;
 }
 
 class _AppLocalizationsDelegate

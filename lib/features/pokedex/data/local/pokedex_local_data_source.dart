@@ -688,6 +688,14 @@ class PokedexLocalDataSource {
       writeSetting(_remoteTotalKey, '$total');
 
   static const _remoteTotalKey = 'catalog_remote_total';
+
+  /// Ids con detalle descargado: los únicos que pelean sin red.
+  Stream<Set<int>> watchDetailedIds() =>
+      (db.selectOnly(db.pokemon)
+            ..addColumns([db.pokemon.id])
+            ..where(db.pokemon.hasDetail.equals(true)))
+          .watch()
+          .map((rows) => {for (final r in rows) r.read(db.pokemon.id)!});
 }
 
 /// Función de nivel superior a propósito: un closure creado dentro de un

@@ -22,6 +22,8 @@ part 'app_database.g.dart';
     TriviaScores,
     Achievements,
     BattleRecords,
+    TeamSlots,
+    LeagueWins,
     SyncMeta,
     AppSettings,
   ],
@@ -34,8 +36,9 @@ class AppDatabase extends _$AppDatabase {
 
   /// 2: formas, versiones de juego y movimientos por versión y método.
   /// 3: nombre japonés del Pokémon.
+  /// 4: equipo de batalla y Ligas ganadas.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,6 +82,10 @@ class AppDatabase extends _$AppDatabase {
           'UPDATE sync_meta SET content_hash = NULL, last_synced_at = 0 '
           "WHERE resource LIKE 'pokemon:%'",
         );
+      }
+      if (from < 4) {
+        await m.createTable(teamSlots);
+        await m.createTable(leagueWins);
       }
     },
     beforeOpen: (details) async {

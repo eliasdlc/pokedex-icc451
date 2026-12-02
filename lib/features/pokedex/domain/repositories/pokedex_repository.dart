@@ -25,6 +25,9 @@ abstract interface class PokedexRepository {
 
   Future<CatalogQuery> loadSavedQuery();
   Future<void> saveQuery(CatalogQuery query);
+
+  /// Ids de los Pokémon con detalle guardado, para el selector del equipo.
+  Stream<Set<int>> watchDetailedIds();
 }
 
 abstract interface class SyncService {
