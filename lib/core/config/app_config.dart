@@ -24,6 +24,10 @@ abstract final class AppConfig {
   /// revalida en segundo plano comparando su hash con el remoto.
   static const freshnessTtl = Duration(days: 7);
 
+  /// Con servicio, una ficha abierta con una copia más vieja que esto se pide
+  /// otra vez en segundo plano; sin servicio se muestra la copia que haya.
+  static const revalidateOnOpen = Duration(hours: 1);
+
   /// Cada cuánto el vigilante de integridad recalcula los hashes locales para
   /// detectar una modificación en caliente de la base.
   static const integrityInterval = Duration(seconds: 20);

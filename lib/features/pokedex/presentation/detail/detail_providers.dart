@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/di/providers.dart';
+import '../../../../core/connectivity/connectivity_state.dart';
 import '../../domain/entities/pokemon_detail.dart';
 import 'cry_player.dart';
 
@@ -11,7 +12,15 @@ final detailProvider = StreamProvider.autoDispose.family<PokemonDetail?, int>((
   ref,
   id,
 ) {
-  unawaited(ref.read(syncServiceProvider).ensureDetail(id));
+  final sync = ref.read(syncServiceProvider);
+  unawaited(sync.ensureDetail(id));
+  // Una ficha abierta sin servicio se completa sola cuando vuelve, sin salir y entrar.
+  ref.listen(availabilityProvider, (previous, next) {
+    if (next.value == ServiceAvailability.online &&
+        previous?.value != ServiceAvailability.online) {
+      unawaited(sync.ensureDetail(id));
+    }
+  });
   return ref.watch(pokedexRepositoryProvider).watchDetail(id);
 });
 

@@ -57,10 +57,24 @@ final mediaCacheProvider = Provider<MediaCache>((ref) => MediaCache());
 /// con `ref.watch(mediaFileProvider((url: ..., kind: ...)))` el valor es null
 /// mientras no hay archivo (sin red o sin ese recurso), nunca ocurre un error.
 final mediaFileProvider =
-    FutureProvider.family<File?, ({Uri url, MediaKind kind})>(
-      (ref, request) =>
-          ref.watch(mediaCacheProvider).obtener(request.url, request.kind),
-    );
+    FutureProvider.family<File?, ({Uri url, MediaKind kind})>((
+      ref,
+      request,
+    ) async {
+      File? file;
+      // Un null quedaría guardado para siempre: al volver el servicio se
+      // intenta otra vez y el botón del grito o la imagen aparecen solos.
+      ref.listen(availabilityProvider, (previous, next) {
+        final back =
+            next.value == ServiceAvailability.online &&
+            previous?.value != ServiceAvailability.online;
+        if (back && file == null) ref.invalidateSelf();
+      });
+      file = await ref
+          .watch(mediaCacheProvider)
+          .obtener(request.url, request.kind);
+      return file;
+    });
 
 final connectivityServiceProvider = Provider<ConnectivityService>((ref) {
   final remote = ref.watch(remoteDataSourceProvider);

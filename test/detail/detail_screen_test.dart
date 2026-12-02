@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/app/di/providers.dart';
+import 'package:pokedex/core/connectivity/connectivity_state.dart';
 import 'package:pokedex/core/media/media_cache.dart';
 import 'package:pokedex/features/pokedex/presentation/detail/cry_player.dart';
 import 'package:pokedex/features/pokedex/presentation/detail/detail_providers.dart';
@@ -13,12 +14,22 @@ import 'detail_fixtures.dart';
 
 class FakeCryPlayer implements CryPlayer {
   final played = <File>[];
+  var disposed = 0;
 
   @override
   Future<void> play(File file) async => played.add(file);
 
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async => disposed++;
+}
+
+/// Sin red no hay archivo; con red, el grito ya se puede descargar.
+class _LateCache extends MediaCache {
+  bool online = false;
+
+  @override
+  Future<File?> obtener(Uri url, MediaKind kind) async =>
+      online && kind == MediaKind.cries ? File('/tmp/no-existe/1.ogg') : null;
 }
 
 class FakeSettings extends SettingsController {
@@ -61,7 +72,11 @@ void main() {
             (ref, req) async =>
                 req.kind == MediaKind.cries && hasCry ? cryFile : null,
           ),
-          cryPlayerProvider.overrideWithValue(player),
+          // Igual que el proveedor real: liberar el reproductor corta el sonido.
+          cryPlayerProvider.overrideWith((ref) {
+            ref.onDispose(player.dispose);
+            return player;
+          }),
         ],
       ),
     );
@@ -114,6 +129,18 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('el reproductor vive mientras la ficha está abierta', (
+      tester,
+    ) async {
+      final player = await openDetail(tester);
+      await tester.tap(find.bySemanticsLabel('Escuchar el grito'));
+      await tester.pump(const Duration(seconds: 2));
+      expect(player.played, hasLength(2));
+      expect(player.disposed, 0);
+      await close(tester);
+      expect(player.disposed, 1);
+    });
+
     testWidgets('el altavoz lo repite', (tester) async {
       final player = await openDetail(tester);
       await tester.tap(find.bySemanticsLabel('Escuchar el grito'));
@@ -131,6 +158,41 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Grito no disponible'));
       await tester.pump(const Duration(milliseconds: 100));
       expect(player.played, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('abierta sin red, el altavoz se enciende cuando vuelve', (
+      tester,
+    ) async {
+      final cache = _LateCache();
+      final availability = StreamController<ServiceAvailability>();
+      addTearDown(availability.close);
+      phoneScreen(tester);
+      await tester.pumpWidget(
+        host(
+          Brightness.light,
+          const DetailScreen(pokemonId: 1),
+          disableAnimations: true,
+          overrides: [
+            detailProvider(1).overrideWith((ref) => Stream.value(bulbasaur())),
+            settingsProvider.overrideWith(
+              () => FakeSettings(const AppSettings(cryOnOpen: false)),
+            ),
+            mediaCacheProvider.overrideWithValue(cache),
+            availabilityProvider.overrideWith((ref) => availability.stream),
+            cryPlayerProvider.overrideWithValue(FakeCryPlayer()),
+          ],
+        ),
+      );
+      availability.add(ServiceAvailability.offline);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.bySemanticsLabel('Grito no disponible'), findsOneWidget);
+
+      cache.online = true;
+      availability.add(ServiceAvailability.online);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.bySemanticsLabel('Escuchar el grito'), findsOneWidget);
       await close(tester);
     });
   });
