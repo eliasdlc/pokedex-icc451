@@ -60,49 +60,72 @@ class CatalogSearchField extends StatelessWidget {
   }
 }
 
-class FilterPill extends StatelessWidget {
-  const FilterPill({super.key, required this.label, required this.onTap});
+/// Tecla cuadrada de 48 junto al buscador; el número dice cuántos filtros hay puestos.
+class FilterButton extends StatelessWidget {
+  const FilterButton({super.key, required this.active, required this.onTap});
 
-  final String label;
+  final int active;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final fill = controlFill(context);
-    final on = onControlFill(context);
+    final t = context.tokens;
+    final l10n = context.l10n;
     final enabled = onTap != null;
+    final label = active == 0
+        ? l10n.filterButton
+        : l10n.filterButtonActive(active);
     return Semantics(
       button: true,
       enabled: enabled,
       label: label,
       excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.pill),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Center(
-            widthFactor: 1,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 40),
-              padding: const EdgeInsets.fromLTRB(18, 4, 14, 4),
-              decoration: BoxDecoration(
-                color: fill.withValues(alpha: enabled ? 1 : 0.35),
-                borderRadius: BorderRadius.circular(Radii.pill),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: controlFill(context).withValues(alpha: enabled ? 1 : 0.35),
+          borderRadius: BorderRadius.circular(Radii.block),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radii.block),
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: 48,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
                 children: [
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.labelLarge?.copyWith(color: on),
-                    ),
+                  Icon(
+                    Icons.tune_rounded,
+                    size: 22,
+                    color: onControlFill(context),
                   ),
-                  const SizedBox(width: 6),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: on),
+                  if (active > 0)
+                    Positioned(
+                      top: -6,
+                      right: -6,
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 20,
+                          minHeight: 20,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: t.ac,
+                          borderRadius: BorderRadius.circular(Radii.pill),
+                          border: Border.all(color: t.bg, width: 2),
+                        ),
+                        child: Text(
+                          '$active',
+                          // El contador no crece con el texto del sistema: lo dice la semántica.
+                          textScaler: TextScaler.noScaling,
+                          style: context.text.labelSmall?.copyWith(
+                            color: t.on,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

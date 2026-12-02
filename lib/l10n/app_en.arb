@@ -311,5 +311,9 @@
   "playSoonBody": "Trivia and games will live here, offline too. Meanwhile, explore the Pokédex.",
   "profileSoonBody": "Your trainer card and achievements will live here. Settings already works: theme, language and the Lab.",
   "openPokedex": "Go to the Pokédex",
-  "openSettings": "Open Settings"
+  "openSettings": "Open Settings",
+  "filterTitle": "Filters",
+  "filterTypesSection": "Types",
+  "filterButton": "Filters and sort",
+  "filterButtonActive": "{count, plural, =1{Filters and sort, 1 active} other{Filters and sort, {count} active}}"
 }

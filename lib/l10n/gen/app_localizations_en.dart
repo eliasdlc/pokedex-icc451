@@ -1122,4 +1122,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openSettings => 'Open Settings';
+
+  @override
+  String get filterTitle => 'Filters';
+
+  @override
+  String get filterTypesSection => 'Types';
+
+  @override
+  String get filterButton => 'Filters and sort';
+
+  @override
+  String filterButtonActive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Filters and sort, $count active',
+      one: 'Filters and sort, 1 active',
+    );
+    return '$_temp0';
+  }
 }

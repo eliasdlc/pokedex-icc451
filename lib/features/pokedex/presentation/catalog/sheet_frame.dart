@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_tokens.dart';
-import '../../../../shared/l10n_x.dart';
 
 Future<void> showCatalogSheet(BuildContext context, WidgetBuilder builder) =>
     showModalBottomSheet<void>(
@@ -15,17 +14,16 @@ Future<void> showCatalogSheet(BuildContext context, WidgetBuilder builder) =>
       builder: builder,
     );
 
+/// La asa de arrastre la pone el tema de las hojas; el pie queda fijo y el cuerpo se desplaza.
 class SheetFrame extends StatelessWidget {
   const SheetFrame({
     super.key,
     required this.title,
-    required this.onClear,
     required this.body,
     required this.footer,
   });
 
   final String title;
-  final VoidCallback onClear;
   final Widget body;
   final Widget footer;
 
@@ -37,30 +35,17 @@ class SheetFrame extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            height: 48,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Gaps.screen),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(title, style: context.text.titleMedium),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: onClear,
-                      child: Text(
-                        context.l10n.clearFilters,
-                        style: context.text.labelLarge?.copyWith(
-                          color: context.tokens.acTexto,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Gaps.screen,
+              vertical: 12,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: context.text.titleMedium,
               ),
             ),
           ),

@@ -126,53 +126,68 @@ void main() {
   }
 
   group('catálogo', () {
-    testWidgets('título, buscador y las dos píldoras de filtro', (
+    testWidgets('título, buscador y el botón de filtros a su lado', (
       tester,
     ) async {
       await _pumpShell(tester, _repository());
-      expect(find.text('Todos los tipos'), findsOneWidget);
-      expect(find.text('Menor número'), findsOneWidget);
+      expect(find.byType(FilterButton), findsOneWidget);
+      expect(find.bySemanticsLabel('Filtros y orden'), findsOneWidget);
+      // Las píldoras viejas ya no están: todo vive en la hoja.
+      expect(find.text('Todos los tipos'), findsNothing);
+      expect(find.text('Menor número'), findsNothing);
+      final field = tester.getRect(find.byType(CatalogSearchField));
+      final button = tester.getRect(find.byType(FilterButton));
+      expect(button.left, greaterThan(field.right));
+      expect(button.center.dy, closeTo(field.center.dy, 1));
       expect(find.text('Bulbasaur'), findsOneWidget);
       expect(find.text('4 Pokémon'), findsOneWidget);
       await unmount(tester);
     });
 
-    testWidgets('hoja de tipo: elegir, aplicar y limpiar', (tester) async {
+    testWidgets('filtros: elegir tipo, aplicar, contador y limpiar', (
+      tester,
+    ) async {
       final repo = _repository();
       await _pumpShell(tester, repo);
 
-      await tester.tap(find.text('Todos los tipos'));
+      await tester.tap(find.byType(FilterButton));
       await settle(tester);
-      expect(find.text('Selecciona el tipo'), findsOneWidget);
+      expect(find.text('Filtros'), findsOneWidget);
       await tester.tap(_inSheet('Eléctrico'));
       await settle(tester);
       expect(find.text('Bulbasaur'), findsOneWidget);
+      expect(repo.saved, const CatalogQuery());
 
-      await tester.tap(find.text('Aplicar filtro'));
+      await tester.tap(find.text('Ver 1 Pokémon'));
       await settle(tester);
       expect(find.text('Bulbasaur'), findsNothing);
       expect(find.text('Pikachu'), findsOneWidget);
-      final pill = find.descendant(
-        of: find.byType(FilterPill),
-        matching: find.text('Eléctrico'),
-      );
-      expect(pill, findsOneWidget);
       expect(repo.saved.typeIds, {_electric.id});
+      expect(
+        find.descendant(
+          of: find.byType(FilterButton),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Filtros y orden, 1 activo'),
+        findsOneWidget,
+      );
 
-      await tester.tap(pill);
+      await tester.tap(find.byType(FilterButton));
       await settle(tester);
-      await tester.tap(find.text('Limpiar'));
+      await tester.tap(_inSheet('Limpiar'));
       await settle(tester);
-      await tester.tap(find.text('Aplicar filtro'));
+      await tester.tap(find.text('Ver 4 Pokémon'));
       await settle(tester);
       expect(repo.saved.typeIds, isEmpty);
       expect(find.text('Bulbasaur'), findsOneWidget);
+      expect(find.bySemanticsLabel('Filtros y orden'), findsOneWidget);
       await unmount(tester);
     });
 
-    testWidgets('hoja de orden: Z-A, generación, región y el conteo', (
-      tester,
-    ) async {
+    testWidgets('orden, generación y región en la misma hoja', (tester) async {
       final repo = _repository();
       await _pumpShell(
         tester,
@@ -180,9 +195,10 @@ void main() {
         sync: const SyncState(localCount: 4, remoteTotal: 1025),
       );
 
-      await tester.tap(find.text('Menor número'));
+      await tester.tap(find.byType(FilterButton));
       await settle(tester);
-      expect(find.text('Ordenar por'), findsOneWidget);
+      expect(find.text('ORDENAR POR'), findsOneWidget);
+      expect(find.text('TIPOS'), findsOneWidget);
       expect(
         find.textContaining('hay 4 de 1025 guardados', skipOffstage: false),
         findsOneWidget,
@@ -190,6 +206,7 @@ void main() {
       expect(find.text('Ver 4 Pokémon'), findsOneWidget);
 
       await tester.tap(_inSheet('Z-A'));
+      await tester.ensureVisible(_inSheet('Johto'));
       await tester.tap(_inSheet('Johto'));
       await settle(tester);
       expect(find.text('Ver 1 Pokémon'), findsOneWidget);
@@ -201,7 +218,11 @@ void main() {
       expect(repo.saved.ascending, isFalse);
       expect(repo.saved.generationId, 2);
       expect(find.text('Chikorita'), findsOneWidget);
-      expect(find.text('Z-A'), findsOneWidget);
+      // Orden distinto al de número más la generación: dos activos.
+      expect(
+        find.bySemanticsLabel('Filtros y orden, 2 activos'),
+        findsOneWidget,
+      );
       await unmount(tester);
     });
 
