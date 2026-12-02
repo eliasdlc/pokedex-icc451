@@ -411,8 +411,8 @@ Propias (creatividad):
 
 Declaración que pide el §17.6 del enunciado.
 
-* Inteligencia artificial: partes del código, de las pruebas y de esta
-  documentación (README, ADR y diagramas) se generaron con Claude Code
+* Inteligencia artificial: algunas partes del código, de las pruebas y de esta
+  documentación se generaron con Claude Code
   (Anthropic) a partir de mis instrucciones. Revisé cada cambio, lo ejecuté con
   `flutter analyze`, `flutter test` y en el emulador, y respondo por todo el
   código del repositorio.
