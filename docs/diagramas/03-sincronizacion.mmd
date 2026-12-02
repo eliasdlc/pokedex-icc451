@@ -1,0 +1,65 @@
+---
+title: "Flujo de sincronización: la pantalla siempre lee de la base, nunca de la API"
+---
+sequenceDiagram
+  %% Los <br/> son solo saltos de línea; #nbsp; deja una línea en blanco para que el bucle no tape el texto.
+  autonumber
+  participant UI as CatalogController
+  participant RE as PokedexRepositoryImpl
+  participant DB as Drift (SQLite)
+  participant SE as SyncEngine
+  participant CM as ConnectivityMonitor
+  participant API as PokéAPI GraphQL
+  participant IMG as Servidor de imágenes
+
+  rect rgb(232, 241, 251)
+  Note over UI,DB: 1. La interfaz aparece con lo que hay<br/>en el dispositivo, sin esperar la red
+  UI->>RE: watchCatalog(query,<br/>limit 60)
+  RE->>DB: SELECT ... WHERE<br/>is_default = 1<br/>LIMIT 60 (watch)
+  DB-->>UI: filas locales, o lista vacía<br/>la primera vez
+  end
+
+  rect rgb(231, 245, 234)
+  Note over SE,API: 2. El monitor confirma que la API responde,<br/>no solo que hay red
+  CM->>API: query Health<br/>(timeout 5 s)
+  API-->>CM: ok
+  CM-->>SE: watch() emite online
+  SE->>SE: refresh() y checkIntegrity()<br/>(OF-20, al recuperar el servicio)<br/>#nbsp;
+  SE-->>UI: SyncState syncing:<br/>el indicador dice Sincronizando
+  end
+
+  rect rgb(255, 241, 224)
+  Note over DB,API: 3. Delta: solo se pide lo que falta, lo vencido o lo alterado
+  opt datos estáticos con más de 7 días
+    SE->>API: StaticData (tipos, efectividades,<br/>generaciones, versiones, habilidades)
+    SE->>DB: upsertStatic<br/>en una transacción
+  end
+  SE->>API: CatalogIds (formas por<br/>defecto, hoy 1025)
+  SE->>DB: localIds()
+  loop ids que faltan, en lotes de 100
+    SE->>API: CatalogByIds(_in: lote)
+    API-->>SE: DTO validados<br/>(descarta los incompletos)
+    SE->>DB: upsertSummaries<br/>en una transacción,<br/>hash sha1 por fila
+    DB-->>UI: Drift avisa del cambio y la lista<br/>se repinta desde la base
+  end
+  SE->>DB: resourcesNeedingRefresh<br/>(stale, error o TTL vencido)
+  opt hay vencidos o alterados
+    SE->>API: CatalogByIds y Detail
+    SE->>DB: reescribe solo si<br/>el hash cambió
+  end
+  SE->>DB: touchCatalog<br/>(sync_meta: catalog)
+  SE-->>UI: SyncState idle con lastSyncedAt:<br/>En línea
+  SE-)IMG: sprites en segundo plano,<br/>4 en paralelo
+  IMG--)SE: PNG guardados como archivo,<br/>ruta en la base
+  end
+
+  rect rgb(253, 236, 236)
+  Note over SE,API: 4. Si la API falla con red
+  alt 5xx, timeout o 429
+    API--xSE: error transitorio
+    SE->>SE: retryWithBackoff: 4 intentos,<br/>esperas de 0.5, 1 y 2 s con jitter<br/>(el doble si es 429)<br/>#nbsp;
+    SE->>CM: reportServiceFailure()
+    SE->>DB: recordFailure(catalog)
+    CM-->>UI: Servicio no disponible,<br/>nueva sonda cada 15 s
+  end
+  end

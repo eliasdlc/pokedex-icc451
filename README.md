@@ -107,9 +107,10 @@ dominio no importa Flutter, Drift ni GraphQL.
   Laboratorio pasan por contratos del dominio. Lo verifica
   `test/architecture/layers_test.dart`.
 
-Los diagramas están en `docs/arquitectura.md` (capas, modelo de datos, flujo de
-sincronización y máquina de estados del indicador). Las decisiones, en
-`docs/adr/` (ADR-001 a ADR-007).
+Los siete diagramas están en `docs/arquitectura.md` (capas, modelo de datos,
+flujo de sincronización, las máquinas de estado del indicador y de la
+sincronización, el arranque y los datos alterados), con su fuente Mermaid en
+`docs/diagramas/`. Las decisiones, en `docs/adr/` (ADR-001 a ADR-007).
 
 ## 6. Estructura del proyecto
 

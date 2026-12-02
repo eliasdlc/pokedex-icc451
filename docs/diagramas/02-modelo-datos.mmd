@@ -1,0 +1,160 @@
+---
+title: "Modelo de datos local: 17 tablas de Drift, esquema 3 (relaciones lógicas, sin FOREIGN KEY)"
+---
+erDiagram
+  %% LR en vez de TB: con TB medía 2335 px de ancho y el texto quedaba diminuto.
+  direction LR
+  POKEMON {
+    int id PK
+    text name
+    text name_es
+    text name_en
+    text name_ja
+    int species_id
+    bool is_default
+    text form_name_es
+    text form_name_en
+    int generation_id
+    int evolution_chain_id
+    int hp
+    int attack
+    int defense
+    int special_attack
+    int special_defense
+    int speed
+    int stat_total
+    text sprite_url
+    text artwork_url
+    text shiny_artwork_url
+    text sprite_file
+    text artwork_file
+    bool has_detail
+    int height
+    int weight
+    text flavor_es
+    text flavor_en
+    text egg_groups
+    int capture_rate
+    bool is_legendary
+    bool is_mythical
+  }
+  POKE_TYPES {
+    int id PK
+    text name
+    text name_es
+    text name_en
+  }
+  POKEMON_TYPES {
+    int pokemon_id PK
+    int slot PK
+    int type_id
+  }
+  TYPE_EFFICACY {
+    int attack_type_id PK
+    int target_type_id PK
+    int factor
+  }
+  GENERATIONS {
+    int id PK
+    text name
+    text region_name
+  }
+  VERSION_GROUPS {
+    int id PK
+    text name
+    int generation_id
+    int sort_order
+  }
+  ABILITIES {
+    int id PK
+    text name
+    text name_es
+    text name_en
+    text effect_es
+    text effect_en
+  }
+  POKEMON_ABILITIES {
+    int pokemon_id PK
+    int ability_id PK
+    bool is_hidden
+  }
+  MOVES {
+    int id PK
+    text name
+    int power
+    int accuracy
+    int pp
+    int type_id
+    int damage_class_id
+  }
+  POKEMON_MOVES {
+    int pokemon_id PK
+    int move_id PK
+    int version_group_id PK
+    int method_id PK
+    int level PK
+  }
+  EVOLUTIONS {
+    int species_id PK
+    int chain_id
+    int from_species_id
+    text name
+    text trigger
+    int min_level
+    text item
+    int min_happiness
+    text time_of_day
+  }
+  FAVORITES {
+    int pokemon_id PK
+    datetime added_at
+  }
+  TRIVIA_SCORES {
+    int id PK
+    int score
+    int correct
+    int total
+    int best_streak
+    int duration_ms
+    datetime played_at
+  }
+  ACHIEVEMENTS {
+    text id PK
+    datetime unlocked_at
+  }
+  BATTLE_RECORDS {
+    int id PK
+    int player_id
+    int rival_id
+    bool won
+    int turns
+    datetime played_at
+  }
+  SYNC_META {
+    text resource PK
+    datetime last_synced_at
+    text content_hash
+    text status
+    int attempts
+    text last_error
+  }
+  APP_SETTINGS {
+    text key PK
+    text value
+  }
+  GENERATIONS ||--o{ POKEMON : "generation_id"
+  POKEMON ||--o{ POKEMON : "species_id: formas"
+  POKEMON ||--|{ POKEMON_TYPES : "1 o 2 tipos"
+  POKE_TYPES ||--o{ POKEMON_TYPES : "type_id"
+  POKE_TYPES ||--o{ TYPE_EFFICACY : "atacante y defensor"
+  POKEMON ||--o{ POKEMON_ABILITIES : "pokemon_id"
+  ABILITIES ||--o{ POKEMON_ABILITIES : "ability_id"
+  POKEMON ||--o{ POKEMON_MOVES : "pokemon_id"
+  MOVES ||--o{ POKEMON_MOVES : "move_id"
+  VERSION_GROUPS ||--o{ POKEMON_MOVES : "version_group_id"
+  GENERATIONS ||--o{ VERSION_GROUPS : "generation_id"
+  POKE_TYPES ||--o{ MOVES : "type_id"
+  POKEMON }o--o{ EVOLUTIONS : "evolution_chain_id = chain_id"
+  POKEMON ||--o| FAVORITES : "dato del usuario"
+  POKEMON ||--o{ BATTLE_RECORDS : "player_id, rival_id"
+  POKEMON ||--o{ SYNC_META : "pokemon:id y detail:id"
