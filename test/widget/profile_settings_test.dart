@@ -62,6 +62,10 @@ Future<AppDatabase> _pump(
       overrides: [
         databaseProvider.overrideWithValue(db),
         indicatorProvider.overrideWithValue(_indicator),
+        // Las imágenes escuchan la disponibilidad: sin esto arrancaría el monitor real.
+        connectivityServiceProvider.overrideWithValue(
+          FakeConnectivity(ServiceAvailability.online),
+        ),
       ],
       child: MaterialApp(
         theme: buildTheme(brightness),

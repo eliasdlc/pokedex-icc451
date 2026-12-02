@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import '../../domain/entities/poke_type.dart';
 import '../../domain/entities/pokemon_detail.dart';
 import '../../domain/entities/pokemon_summary.dart';
 import '../catalog/catalog_controller.dart';
+import 'cry_player.dart';
 import 'detail_compact_header.dart';
 import 'detail_hero.dart';
 import 'detail_providers.dart';
@@ -59,6 +61,15 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   MoveSort _sort = MoveSort.level;
 
   int get _currentId => _formId ?? widget.pokemonId;
+
+  /// Con solo `ref.read`, Riverpod libera el reproductor al terminar el cuadro
+  /// y el grito se corta; la suscripción lo mantiene vivo hasta cerrar la ficha.
+  ProviderSubscription<CryPlayer>? _cryPlayer;
+
+  Future<void> _play(File file) => (_cryPlayer ??= ref.listenManual(
+    cryPlayerProvider,
+    (_, _) {},
+  )).read().play(file);
 
   @override
   Widget build(BuildContext context) {
@@ -109,13 +120,13 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     if (systemReduced || settings.reduceMotion) return;
     final file = await ref.read(mediaFileProvider(_cryRequest(s)).future);
     if (!mounted || file == null) return;
-    await ref.read(cryPlayerProvider).play(file);
+    await _play(file);
   }
 
   Future<void> _replayCry(PokemonSummary s) async {
     final file = await ref.read(mediaFileProvider(_cryRequest(s)).future);
     if (!mounted || file == null) return;
-    await ref.read(cryPlayerProvider).play(file);
+    await _play(file);
   }
 
   void _selectArt(ArtMode mode) => setState(() {
