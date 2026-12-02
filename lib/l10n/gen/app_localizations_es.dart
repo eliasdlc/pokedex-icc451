@@ -1203,4 +1203,34 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sfxSettingHint => 'Suenan en la trivia y en las batallas';
+
+  @override
+  String playRecordBest(int score) {
+    return 'Récord $score pts';
+  }
+
+  @override
+  String get playRecordNone => 'Sin récord';
+
+  @override
+  String playRecordWins(int won) {
+    String _temp0 = intl.Intl.pluralLogic(
+      won,
+      locale: localeName,
+      other: '$won victorias',
+      one: '1 victoria',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playNeedMore(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Necesitas $n Pokémon más',
+      one: 'Necesitas 1 Pokémon más',
+    );
+    return '$_temp0';
+  }
 }

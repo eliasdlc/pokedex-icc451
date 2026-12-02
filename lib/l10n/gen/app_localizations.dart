@@ -2095,6 +2095,30 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Suenan en la trivia y en las batallas'**
   String get sfxSettingHint;
+
+  /// No description provided for @playRecordBest.
+  ///
+  /// In es, this message translates to:
+  /// **'Récord {score} pts'**
+  String playRecordBest(int score);
+
+  /// No description provided for @playRecordNone.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin récord'**
+  String get playRecordNone;
+
+  /// No description provided for @playRecordWins.
+  ///
+  /// In es, this message translates to:
+  /// **'{won, plural, =1{1 victoria} other{{won} victorias}}'**
+  String playRecordWins(int won);
+
+  /// No description provided for @playNeedMore.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{Necesitas 1 Pokémon más} other{Necesitas {n} Pokémon más}}'**
+  String playNeedMore(int n);
 }
 
 class _AppLocalizationsDelegate

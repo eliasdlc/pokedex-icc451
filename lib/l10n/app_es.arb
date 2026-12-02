@@ -837,5 +837,30 @@
   },
   "regionMapClose": "Cerrar mapa",
   "sfxSetting": "Efectos de sonido",
-  "sfxSettingHint": "Suenan en la trivia y en las batallas"
+  "sfxSettingHint": "Suenan en la trivia y en las batallas",
+  "playRecordBest": "Récord {score} pts",
+  "@playRecordBest": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "playRecordNone": "Sin récord",
+  "playRecordWins": "{won, plural, =1{1 victoria} other{{won} victorias}}",
+  "@playRecordWins": {
+    "placeholders": {
+      "won": {
+        "type": "int"
+      }
+    }
+  },
+  "playNeedMore": "{n, plural, =1{Necesitas 1 Pokémon más} other{Necesitas {n} Pokémon más}}",
+  "@playNeedMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }
