@@ -14,6 +14,7 @@ import 'package:pokedex/features/games/presentation/widgets/battle_hp_box.dart';
 import 'package:pokedex/features/games/presentation/widgets/battle_move_tile.dart';
 import 'package:pokedex/features/games/presentation/widgets/battle_scene.dart';
 import 'package:pokedex/features/games/presentation/widgets/battle_sprite.dart';
+import 'package:pokedex/features/games/presentation/widgets/game_card_art.dart';
 import 'package:pokedex/features/games/presentation/widgets/hit_flash.dart';
 import 'package:pokedex/features/games/presentation/widgets/hp_bar.dart';
 import 'package:pokedex/features/games/presentation/widgets/silhouette_stage.dart';
@@ -56,7 +57,60 @@ void main() {
       expect(find.text('Batalla'), findsOneWidget);
       expect(find.text('Regiones'), findsNothing);
       expect(find.text('Cartas'), findsNothing);
-      expect(find.text('1 victorias en 2 batallas'), findsOneWidget);
+      expect(find.text('1 victoria'), findsOneWidget);
+      expect(find.text('Sin récord'), findsOneWidget);
+    });
+
+    _both('sin Pokémon guardados cada tarjeta dice cuántos faltan', (
+      tester,
+      b,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          const PlayScreen(),
+          brightness: b,
+          pool: [
+            mon(1, [fx.fire]),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Necesitas 3 Pokémon más'), findsOneWidget);
+      expect(find.text('Necesitas 1 Pokémon más'), findsOneWidget);
+      expect(find.text('Entrar'), findsNothing);
+    });
+
+    testWidgets('con Pokémon suficientes invita a entrar y muestra el récord', (
+      tester,
+    ) async {
+      final game = FakeGame()
+        ..saved.add(
+          TriviaScore(
+            score: 820,
+            correct: 8,
+            total: 10,
+            bestStreak: 5,
+            duration: Duration.zero,
+            playedAt: DateTime(2026, 11, 2),
+          ),
+        );
+      await tester.pumpWidget(
+        host(
+          const PlayScreen(),
+          game: game,
+          pool: [
+            for (var i = 1; i <= 5; i++) mon(i, [fx.water]),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Entrar'), findsNWidgets(2));
+      expect(find.text('Récord 820 pts'), findsOneWidget);
+      expect(find.textContaining('Necesitas'), findsNothing);
+      expect(find.byType(TriviaCardArt), findsOneWidget);
+      expect(find.byType(BattleCardArt), findsOneWidget);
     });
 
     testWidgets('la fila de progreso llena la fracción guardada', (

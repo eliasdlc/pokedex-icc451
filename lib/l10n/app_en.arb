@@ -332,5 +332,30 @@
   "regionMapLabel": "Map of {region}",
   "regionMapClose": "Close map",
   "sfxSetting": "Sound effects",
-  "sfxSettingHint": "Play in trivia and battles"
+  "sfxSettingHint": "Play in trivia and battles",
+  "playRecordBest": "Best {score} pts",
+  "@playRecordBest": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "playRecordNone": "No record yet",
+  "playRecordWins": "{won, plural, =1{1 win} other{{won} wins}}",
+  "@playRecordWins": {
+    "placeholders": {
+      "won": {
+        "type": "int"
+      }
+    }
+  },
+  "playNeedMore": "{n, plural, =1{You need 1 more Pokémon} other{You need {n} more Pokémon}}",
+  "@playNeedMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

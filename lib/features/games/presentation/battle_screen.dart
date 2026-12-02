@@ -24,6 +24,9 @@ import 'widgets/battle_scene.dart';
 class BattleScreen extends ConsumerStatefulWidget {
   const BattleScreen({super.key});
 
+  /// Pokémon con detalle guardado para combatir sin red: el tuyo y uno rival.
+  static const minimumPool = 2;
+
   @override
   ConsumerState<BattleScreen> createState() => _BattleScreenState();
 }
@@ -241,7 +244,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
     final l10n = context.l10n;
     final pool = _pool;
     if (pool == null) return const SizedBox.shrink();
-    if (pool.length < 2) {
+    if (pool.length < BattleScreen.minimumPool) {
       return SafeArea(
         child: StateMessage(
           icon: Icons.sports_kabaddi_outlined,

@@ -68,6 +68,37 @@ Future<void> playCry(
   if (file != null) await effects.playCry(file);
 }
 
+/// Lo que las tarjetas de Jugar muestran de la base: Pokémon al azar y cuántos alcanzan.
+class PlayShowcase {
+  const PlayShowcase({
+    required this.picks,
+    required this.saved,
+    required this.withDetail,
+  });
+  static const empty = PlayShowcase(picks: [], saved: 0, withDetail: 0);
+
+  /// Hasta tres Pokémon guardados, distintos, que cambian cada vez que se calcula.
+  final List<PokemonSummary> picks;
+  final int saved;
+  final int withDetail;
+}
+
+/// Lee solo la base: sin red ni Pokémon guardados la tarjeta dice qué falta.
+final playShowcaseProvider = FutureProvider.autoDispose<PlayShowcase>((
+  ref,
+) async {
+  // Guardar un Pokémon nuevo cambia el conteo y vuelve a calcular.
+  ref.watch(indicatorProvider.select((i) => i.localCount));
+  final repository = ref.watch(pokedexRepositoryProvider);
+  final saved = await repository.playablePokemon();
+  final detailed = await repository.playablePokemon(requireDetail: true);
+  return PlayShowcase(
+    picks: ([...saved]..shuffle()).take(3).toList(),
+    saved: saved.length,
+    withDetail: detailed.length,
+  );
+});
+
 final reduceMotionSettingProvider = Provider<bool>(
   (ref) =>
       ref.watch(settingsProvider.select((s) => s.value?.reduceMotion ?? false)),

@@ -19,28 +19,32 @@ import '../support/test_app.dart';
 import 'fake_sound.dart';
 import 'game_fixtures.dart' as fx;
 
-PokemonSummary mon(int id, List<PokeType> types, {int hp = 60}) =>
-    PokemonSummary(
-      id: id,
-      slug: 'poke-$id',
-      nameEs: 'Poke $id',
-      nameEn: 'Poke $id',
-      generationId: 1,
-      types: types,
-      stats: BaseStats(
-        hp: hp,
-        attack: 80,
-        defense: 70,
-        specialAttack: 80,
-        specialDefense: 70,
-        speed: 60 + id,
-      ),
-      spriteUrl: null,
-      artworkUrl: null,
-      spriteFile: null,
-      artworkFile: null,
-      isFavorite: false,
-    );
+PokemonSummary mon(
+  int id,
+  List<PokeType> types, {
+  int hp = 60,
+  String? sprite,
+}) => PokemonSummary(
+  id: id,
+  slug: 'poke-$id',
+  nameEs: 'Poke $id',
+  nameEn: 'Poke $id',
+  generationId: 1,
+  types: types,
+  stats: BaseStats(
+    hp: hp,
+    attack: 80,
+    defense: 70,
+    specialAttack: 80,
+    specialDefense: 70,
+    speed: 60 + id,
+  ),
+  spriteUrl: null,
+  artworkUrl: null,
+  spriteFile: sprite,
+  artworkFile: null,
+  isFavorite: false,
+);
 
 class FakeRepo extends Fake implements PokedexRepository {
   FakeRepo(this.pool);
