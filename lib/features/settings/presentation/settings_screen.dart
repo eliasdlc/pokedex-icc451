@@ -70,6 +70,12 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.cryOnOpen,
             onChanged: controller.setCryOnOpen,
           ),
+          SettingsSwitchRow(
+            title: l10n.sfxSetting,
+            subtitle: l10n.sfxSettingHint,
+            value: settings.soundEffects,
+            onChanged: controller.setSoundEffects,
+          ),
           SettingsSection(l10n.languageLabel),
           SettingsRow(
             title: l10n.perfilAppLanguage,

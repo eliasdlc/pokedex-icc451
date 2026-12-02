@@ -835,5 +835,7 @@
       }
     }
   },
-  "regionMapClose": "Cerrar mapa"
+  "regionMapClose": "Cerrar mapa",
+  "sfxSetting": "Efectos de sonido",
+  "sfxSettingHint": "Suenan en la trivia y en las batallas"
 }

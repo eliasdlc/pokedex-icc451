@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/di/providers.dart';
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/audio/sound_effects.dart';
 import '../../../shared/l10n_x.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../pokedex/presentation/favorites/favorites_screen.dart';
@@ -65,10 +66,13 @@ class PlayScreen extends ConsumerWidget {
             typeSlug: 'water',
             title: l10n.gamesTriviaCardTitle,
             body: l10n.gamesTriviaCardBody,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const TriviaScreen()),
-            ),
+            onTap: () {
+              playSfx(ref, Sfx.tap);
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const TriviaScreen()),
+              );
+            },
           ),
           const SizedBox(height: 14),
           GameCard(
@@ -77,10 +81,13 @@ class PlayScreen extends ConsumerWidget {
             body: battles == null || battles.played == 0
                 ? l10n.gamesBattleCardBody
                 : l10n.battleStats(battles.won, battles.played),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const BattleScreen()),
-            ),
+            onTap: () {
+              playSfx(ref, Sfx.tap);
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const BattleScreen()),
+              );
+            },
           ),
         ],
       ),

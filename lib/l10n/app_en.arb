@@ -330,5 +330,7 @@
   "trainerSave": "Save",
   "regionMapOpen": "Open the {region} map full screen",
   "regionMapLabel": "Map of {region}",
-  "regionMapClose": "Close map"
+  "regionMapClose": "Close map",
+  "sfxSetting": "Sound effects",
+  "sfxSettingHint": "Play in trivia and battles"
 }

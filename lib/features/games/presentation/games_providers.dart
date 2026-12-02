@@ -1,8 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/di/providers.dart';
+import '../../../core/audio/sound_effects.dart';
+import '../../../core/media/media_cache.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../pokedex/domain/entities/art_sources.dart';
+import '../../pokedex/domain/entities/pokemon_summary.dart';
 import '../domain/gamification_repository.dart';
 import '../domain/achievements.dart';
 
@@ -17,6 +23,50 @@ final achievementsProvider = StreamProvider<List<AchievementProgress>>(
 final battleStatsProvider = StreamProvider<BattleStats>(
   (ref) => ref.watch(gamificationRepositoryProvider).watchBattleStats(),
 );
+
+/// Vive toda la app: un reproductor que se destruye al final del frame
+/// cortaría el sonido que acaba de empezar.
+final soundEffectsProvider = Provider<SoundEffects>((ref) {
+  final effects = AudioplayersSoundEffects(
+    enabled: () => ref.read(settingsProvider).value?.soundEffects ?? true,
+  );
+  ref.onDispose(effects.dispose);
+  return effects;
+});
+
+void playSfx(WidgetRef ref, Sfx sfx) =>
+    unawaited(ref.read(soundEffectsProvider).play(sfx));
+
+({Uri url, MediaKind kind}) _cryRequest(PokemonSummary pokemon) => (
+  url: ArtSources(
+    pokemonId: pokemon.id,
+    generationId: pokemon.generationId,
+  ).cry,
+  kind: MediaKind.cries,
+);
+
+/// Empieza a descargar el grito (o lo lee del disco) sin esperarlo.
+void prefetchCry(WidgetRef ref, PokemonSummary pokemon) =>
+    ref.read(mediaFileProvider(_cryRequest(pokemon)));
+
+/// Suena si el archivo ya está listo; sin red ni descarga previa, silencio.
+void playCryIfReady(WidgetRef ref, PokemonSummary pokemon) {
+  final file = ref.read(mediaFileProvider(_cryRequest(pokemon))).value;
+  if (file != null) unawaited(ref.read(soundEffectsProvider).playCry(file));
+}
+
+/// Espera un poco la descarga: un grito que llega tarde en un combate estorba.
+Future<void> playCry(
+  WidgetRef ref,
+  PokemonSummary pokemon, {
+  Duration wait = const Duration(seconds: 2),
+}) async {
+  final effects = ref.read(soundEffectsProvider);
+  final file = await ref
+      .read(mediaFileProvider(_cryRequest(pokemon)).future)
+      .timeout(wait, onTimeout: () => null);
+  if (file != null) await effects.playCry(file);
+}
 
 final reduceMotionSettingProvider = Provider<bool>(
   (ref) =>
@@ -59,6 +109,7 @@ Future<bool> unlockAndAnnounce(
 ) async {
   final isNew = await ref.read(gamificationRepositoryProvider).unlock(a);
   if (isNew) {
+    playSfx(ref, Sfx.levelUp);
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.newAchievement(achievementName(l10n, a)))),
     );

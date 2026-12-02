@@ -150,6 +150,7 @@ class AppSettings {
     this.locale,
     this.onboarded = true,
     this.cryOnOpen = true,
+    this.soundEffects = true,
     this.artMode,
     this.reduceMotion = false,
   });
@@ -157,6 +158,9 @@ class AppSettings {
   final Locale? locale;
   final bool onboarded;
   final bool cryOnOpen;
+
+  /// Efectos de la trivia y las batallas; el grito de la ficha tiene su propio ajuste.
+  final bool soundEffects;
   final ArtMode? artMode;
   final bool reduceMotion;
 }
@@ -166,6 +170,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   static const _locale = 'locale';
   static const _onboarded = 'onboarded';
   static const _cryOnOpen = 'cry_on_open';
+  static const _soundEffects = 'sound_effects';
   static const _artMode = 'art_mode';
   static const _reduceMotion = 'reduce_motion';
 
@@ -179,6 +184,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
     final locale = await _local.readSetting(_locale);
     final onboarded = await _local.readSetting(_onboarded);
     final cryOnOpen = await _local.readSetting(_cryOnOpen);
+    final soundEffects = await _local.readSetting(_soundEffects);
     final artMode = await _local.readSetting(_artMode);
     final reduceMotion = await _local.readSetting(_reduceMotion);
     return AppSettings(
@@ -186,6 +192,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
       locale: locale == null || locale == 'system' ? null : Locale(locale),
       onboarded: onboarded == 'true',
       cryOnOpen: cryOnOpen != 'false',
+      soundEffects: soundEffects != 'false',
       artMode: ArtMode.values.asNameMap()[artMode],
       reduceMotion: reduceMotion == 'true',
     );
@@ -208,6 +215,11 @@ class SettingsController extends AsyncNotifier<AppSettings> {
 
   Future<void> setCryOnOpen(bool value) async {
     await _local.writeSetting(_cryOnOpen, value.toString());
+    ref.invalidateSelf();
+  }
+
+  Future<void> setSoundEffects(bool value) async {
+    await _local.writeSetting(_soundEffects, value.toString());
     ref.invalidateSelf();
   }
 
