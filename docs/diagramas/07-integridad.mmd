@@ -1,0 +1,41 @@
+---
+title: "Detección y restauración de datos alterados (OF-19, OF-20 y OF-21)"
+---
+flowchart TB
+  %% Orden de las aristas hacia CHECK = orden de los disparadores: evita cruces.
+  subgraph WHEN["Cuándo se comprueba (OF-20)"]
+    direction LR
+    A["(a) Al iniciar<br/>SyncEngine.start()"]
+    B["(b) Al recuperar el servicio<br/>watch() emite online"]
+    C["(c) Al abrir la ficha<br/>ensureDetail(id), solo ese id"]
+    D["(d) Periódicamente, cada 20 s<br/>(se reinicia tras editar<br/>con SQL en el Laboratorio)"]
+    E["Al volver a la app<br/>onResume"]
+    F["Laboratorio<br/>botón Verificar integridad ahora"]
+  end
+
+  A --> CHECK
+  B --> CHECK
+  C --> CHECK
+  D --> CHECK
+  E --> CHECK
+  F --> CHECK
+
+  CHECK["findTamperedResources():<br/>en un isolate, recalcula el sha1<br/>de cada fila del catálogo y lo compara<br/>con content_hash de sync_meta"]
+  CHECK --> Q{"¿Alguna huella<br/>distinta o una<br/>fila borrada?"}
+  Q -- "no" --> FINE["Nada que hacer"]
+  Q -- "sí" --> STALE["markStale():<br/>sync_meta.status = stale"]
+  STALE --> NET{"¿Servicio<br/>en línea?"}
+  NET -- "no" --> WAIT["Queda pendiente (pendingRepairs),<br/>se corrige al volver el servicio"]
+  NET -- "sí" --> FIX["refresh() revalida esos ids (desde<br/>la ficha, solo ese id con fetchByIds)<br/>y reescribe la fila con la<br/>versión de PokéAPI:<br/>en conflicto, gana el remoto (OF-19)"]
+  WAIT -. "vuelve el servicio" .-> FIX
+  FIX --> KEEP["Solo se tocan tablas del catálogo.<br/>No se sobrescriben favorites,<br/>trivia_scores, achievements<br/>ni battle_records (OF-21)"]
+
+  classDef trig fill:#E8F1FB,stroke:#2F6DB5,color:#13294B
+  classDef step fill:#FFF1E0,stroke:#B86A14,color:#4A2A05
+  classDef ok fill:#E7F5EA,stroke:#2E7D45,color:#123A1F
+  classDef off fill:#F1F2F4,stroke:#6B7380,color:#1C2128
+  class A,B,C,D,E,F trig
+  class CHECK,Q,STALE,NET,FIX step
+  class FINE,KEEP ok
+  class WAIT off
+  style WHEN fill:#F6FAFE,stroke:#2F6DB5

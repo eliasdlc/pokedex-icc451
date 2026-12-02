@@ -1,0 +1,37 @@
+---
+title: "Máquina de estados del indicador (IndicatorStatus, compuesto por composeIndicator)"
+---
+stateDiagram-v2
+  %% TB en vez de LR: con LR el diagrama medía 2085 px de ancho y el texto quedaba diminuto al proyectar.
+  direction TB
+  state "Comprobando<br/>(se pinta Sin conexión)" as Checking
+  state "En línea" as Online
+  state "Sincronizando" as Syncing
+  state "Sin conexión" as Offline
+  state "Servicio no disponible" as Unavailable
+
+  [*] --> Checking: arranque
+  Checking --> Online: hay red y la sonda<br/>responde en 5 s
+  Checking --> Offline: no hay red
+  Checking --> Unavailable: hay red, la sonda falla o tarda
+
+  Online --> Syncing: refresh() emite syncing
+  Syncing --> Online: refresh() termina (idle)
+  Syncing --> Unavailable: fallo transitorio, reportServiceFailure()
+  Syncing --> Offline: se pierde la red<br/>mientras sincroniza
+
+  Online --> Offline: sin red durante 2 s<br/>(IND-06)
+  Online --> Unavailable: la sonda falla o<br/>el simulador se activa
+  Offline --> Online: vuelve la red y<br/>la sonda responde
+  Offline --> Unavailable: vuelve la red, la API no
+  Unavailable --> Online: sonda cada 15 s,<br/>cambio de red<br/>o Reintentar ahora
+  Unavailable --> Offline: sin servicio,<br/>se pierde la red
+
+  classDef ok fill:#E7F5EA,stroke:#2E7D45,color:#123A1F
+  classDef busy fill:#E8F1FB,stroke:#2F6DB5,color:#13294B
+  classDef off fill:#F1F2F4,stroke:#6B7380,color:#1C2128
+  classDef bad fill:#FDECEC,stroke:#B4232A,color:#4A0D10
+  class Online ok
+  class Syncing busy
+  class Offline,Checking off
+  class Unavailable bad

@@ -9,11 +9,9 @@ import '../../domain/entities/catalog_query.dart';
 import '../mappers/record_hashes.dart';
 import '../remote/dtos.dart';
 
-/// Fila del catálogo con sus tipos y si es favorito, en una sola consulta.
 typedef CatalogRow = ({PokemonRow pokemon, List<int> typeIds, bool isFavorite});
 
-/// Único acceso a la base. Cada lote va en una transacción: si la app muere a
-/// mitad, SQLite lo deshace entero.
+/// Cada lote va en una transacción: si la app muere a mitad, SQLite lo deshace.
 class PokedexLocalDataSource {
   PokedexLocalDataSource(this.db, {DateTime Function()? clock})
     : _now = clock ?? DateTime.now;
@@ -21,14 +19,12 @@ class PokedexLocalDataSource {
   final AppDatabase db;
   final DateTime Function() _now;
 
-  /// Upsert por id: repetir la sincronización nunca duplica. Si el hash no
-  /// cambió y la fila no fue alterada, solo renueva la vigencia.
+  /// Con el mismo hash y la fila intacta, solo renueva la vigencia.
   Future<({int written, int unchanged})> upsertSummaries(
     List<PokemonSummaryDto> items,
   ) => db.transaction(() => _writeSummaries(items, _now()));
 
-  /// Cuerpo de [upsertSummaries] sin transacción propia: el detalle lo
-  /// reutiliza dentro de la suya para guardar las formas de la especie.
+  /// Sin transacción propia: el detalle la reutiliza dentro de la suya.
   Future<({int written, int unchanged})> _writeSummaries(
     List<PokemonSummaryDto> items,
     DateTime now,
@@ -63,8 +59,6 @@ class PokedexLocalDataSource {
           typeIdsBySlot: [for (final t in types) t.typeId],
         );
         final meta = metaByResource[summaryResource(dto.id)];
-        // "Sin cambios" exige las tres cosas: la fila existe, el hash remoto es
-        // el guardado y nadie la marcó como alterada.
         if (existing.contains(dto.id) &&
             meta != null &&
             meta.contentHash == hash &&
@@ -98,8 +92,7 @@ class PokedexLocalDataSource {
                 spriteUrl: Value(dto.spriteUrl),
                 artworkUrl: Value(dto.artworkUrl),
               ),
-              // Solo actualiza columnas de resumen: el detalle y las rutas de
-              // imagen ya guardadas se conservan.
+              // Solo columnas de resumen: conserva el detalle y las rutas de imagen.
               onConflict: DoUpdate(
                 (_) => PokemonCompanion(
                   name: Value(dto.slug),
@@ -156,8 +149,7 @@ class PokedexLocalDataSource {
     final now = _now();
     final eggGroups = dto.eggGroups.join(',');
     await db.transaction(() async {
-      // Primero las formas de la especie (incluida esta): así la fila existe
-      // aunque sea una forma que el catálogo nunca trajo.
+      // Primero las formas: la fila existe aunque el catálogo nunca la trajo.
       await _writeSummaries(dto.varieties, now);
       await (db.update(db.pokemon)..where((p) => p.id.equals(dto.id))).write(
         PokemonCompanion(
@@ -287,7 +279,7 @@ class PokedexLocalDataSource {
               regionName: g.region,
             ),
         ], mode: InsertMode.insertOrReplace);
-        // insertOrIgnore: no pisa los efectos que ya trajo un detalle.
+        // No pisa los efectos que ya trajo un detalle.
         b.insertAll(db.abilities, [
           for (final a in dto.abilities)
             AbilitiesCompanion.insert(
@@ -345,6 +337,8 @@ class PokedexLocalDataSource {
     if (files.isEmpty) return;
     await db.batch((b) {
       for (final MapEntry(key: id, value: f) in files.entries) {
+        // Sin ningún archivo nuevo el UPDATE quedaría sin columnas y SQLite lo rechaza.
+        if (f.sprite == null && f.artwork == null) continue;
         b.update(
           db.pokemon,
           PokemonCompanion(
@@ -366,8 +360,7 @@ class PokedexLocalDataSource {
     return {for (final r in await query.get()) r.read(db.pokemon.id)!};
   }
 
-  /// Cuenta solo las formas por defecto: es lo que se compara con el total
-  /// remoto para saber si el catálogo local está completo.
+  /// Solo formas por defecto: es lo que se compara con el total remoto.
   Future<int> pokemonCount() async {
     final count = db.pokemon.id.count();
     final row =
@@ -391,7 +384,6 @@ class PokedexLocalDataSource {
     db.syncMeta,
   )..where((m) => m.resource.equals(resource))).getSingleOrNull();
 
-  /// Recursos a revalidar: alterados (stale) o vencidos por la política TTL.
   Future<List<String>> resourcesNeedingRefresh(
     String prefix, {
     int limit = 100,
@@ -435,7 +427,6 @@ class PokedexLocalDataSource {
   Future<PokemonRow?> pokemonById(int id) =>
       (db.select(db.pokemon)..where((p) => p.id.equals(id))).getSingleOrNull();
 
-  /// Las formas de una especie, la por defecto primero.
   Future<List<PokemonRow>> varietiesOf(int speciesId) =>
       (db.select(db.pokemon)
             ..where((p) => p.speciesId.equals(speciesId))
@@ -445,12 +436,10 @@ class PokedexLocalDataSource {
             ]))
           .get();
 
-  /// Devuelve los recursos alterados a mano. Calcula en otro isolate para no
-  /// trabar la interfaz; con [onlyId] revisa un solo Pokémon.
+  /// Calcula en otro isolate para no trabar la interfaz.
   Future<List<String>> findTamperedResources({int? onlyId}) async {
-    // Las tres lecturas en una transacción: una foto consistente. Sin ella, un
-    // lote de la sincronización escrito entre la lectura de filas y la de
-    // sync_meta parecería un lote de filas borradas.
+    // Una transacción da una foto consistente: un lote escrito entre dos
+    // lecturas parecería un lote de filas borradas.
     final (pokemon, types, metas) = await db.transaction(
       () async => (
         await (db.select(db.pokemon)..where(
@@ -475,15 +464,13 @@ class PokedexLocalDataSource {
       typesById.putIfAbsent(t.pokemonId, () => []).add(t.typeId);
     }
     final storedHash = {for (final m in metas) m.resource: m.contentHash};
-    // Recursos que la última sincronización dejó bien guardados. Si su fila ya
-    // no existe, alguien la borró a mano. Los que están en "error" se excluyen:
-    // la API dejó de devolverlos y la revalidación ya los reintenta.
+    // Guardados bien y sin fila: alguien los borró a mano. Los de "error" no
+    // cuentan, porque la API dejó de devolverlos y la revalidación los reintenta.
     final synced = [
       for (final m in metas)
         if (m.status == 'ok' && m.contentHash != null) m.resource,
     ];
 
-    // Solo datos primitivos cruzan al otro isolate.
     final payload = [
       for (final p in pokemon)
         <Object?>[
@@ -516,9 +503,8 @@ class PokedexLocalDataSource {
     return _compareInIsolate(encoded, storedHash, synced, onlyId);
   }
 
-  /// Búsqueda, filtros y orden corren en SQLite: igual con o sin red.
   ({String where, List<Variable<Object>> args}) _whereFor(CatalogQuery q) {
-    // Las formas alternativas se ven desde la ficha de su especie.
+    // Las formas alternativas salen desde la ficha de su especie.
     final clauses = <String>['p.is_default = 1'];
     final args = <Variable<Object>>[];
     final search = q.search.trim().toLowerCase();
@@ -539,7 +525,7 @@ class PokedexLocalDataSource {
         ]);
       }
     }
-    // Varios tipos = el Pokémon debe tenerlos todos (útil para tipos dobles).
+    // Varios tipos: el Pokémon debe tenerlos todos.
     for (final typeId in q.typeIds) {
       clauses.add(
         'EXISTS (SELECT 1 FROM pokemon_types t WHERE t.pokemon_id = p.id AND t.type_id = ?)',
@@ -693,8 +679,8 @@ class PokedexLocalDataSource {
         AppSettingsCompanion.insert(key: key, value: value),
       );
 
-  /// El total remoto de la última sincronización. Se guarda para que, tras un
-  /// reinicio sin conexión, el catálogo parcial se siga indicando (PA-05).
+  /// El total remoto de la última sincronización: sin conexión y tras
+  /// reiniciar, el catálogo parcial se sigue indicando.
   Future<int?> lastRemoteTotal() async =>
       int.tryParse(await readSetting(_remoteTotalKey) ?? '');
 

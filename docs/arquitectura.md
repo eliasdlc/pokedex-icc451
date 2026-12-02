@@ -1,329 +1,97 @@
 # Arquitectura
 
-Diagramas de la solución implementada en este repositorio (ENT-06, ENT-07 y ENT-08). GitHub los dibuja a partir del código Mermaid.
+Siete diagramas de la solución implementada en este repositorio: arquitectura
+(ENT-06), modelo de datos (ENT-07), sincronización (ENT-08), las dos máquinas
+de estado (indicador y sincronización), el arranque y la detección de datos
+alterados. Cada nombre, número y flecha sale del código de `lib/`.
+
+El código fuente de cada diagrama es un archivo Mermaid en `docs/diagramas/`
+(`.mmd`), y la imagen es el SVG que se genera de él con el tema
+`docs/diagramas/mermaid.json`. Si cambia el código, se edita el `.mmd` y se
+vuelve a generar el SVG en el mismo commit:
+
+```bash
+cd docs/diagramas
+for f in *.mmd; do npx -y @mermaid-js/mermaid-cli -c mermaid.json -i "$f" -o "${f%.mmd}.svg" -b white; done
+```
+
+| # | Diagrama | Requisito |
+|---|---|---|
+| 1 | [Arquitectura por capas](#1-arquitectura-por-capas) | ENT-06, RNF-MAN-01 |
+| 2 | [Modelo de datos local](#2-modelo-de-datos-local) | ENT-07, PS-01 |
+| 3 | [Flujo de sincronización](#3-flujo-de-sincronización) | ENT-08, PS-04 |
+| 4 | [Máquina de estados del indicador](#4-máquina-de-estados-del-indicador) | Diagrama 3, IND-01 a IND-07 |
+| 5 | [Máquina de estados de la sincronización](#5-máquina-de-estados-de-la-sincronización) | Diagrama 3, PS-10 |
+| 6 | [Al abrir la app](#6-al-abrir-la-app) | OF-03 |
+| 7 | [Datos alterados](#7-datos-alterados) | OF-19, OF-20, OF-21 |
 
 ## 1. Arquitectura por capas
 
-```mermaid
-flowchart TB
-  subgraph P["Presentación (Flutter + Riverpod)"]
-    direction TB
-    APP["shared/widgets<br/>PokedexHeader (luces y LCD), connection_sheet"]
-    DI["app/di/providers.dart<br/>raíz de composición"]
-    CAT["pokedex/presentation/catalog<br/>catalog_screen, catalog_controller, filter_sheet"]
-    DET["pokedex/presentation/detail<br/>detail_screen, detail_providers, share_card"]
-    FAV["pokedex/presentation/favorites<br/>favorites_screen"]
-    GAMES["games/presentation<br/>play, trivia, battle, games_providers"]
-    SET["settings/presentation<br/>settings_screen, lab_screen"]
-    PROF["profile/presentation<br/>profile_screen, trainer_card, achievement_tile"]
-    REG["regions/presentation<br/>regions_screen, region_screen"]
-  end
-  subgraph D["Dominio (Dart puro)"]
-    direction TB
-    ENT["pokedex/domain/entities<br/>PokemonSummary, PokemonDetail, PokeType, CatalogQuery"]
-    CONTR["pokedex/domain/repositories<br/>PokedexRepository (typeEfficacy), SyncService"]
-    UC["pokedex/domain/usecases<br/>ToggleFavorite, computeMatchups"]
-    GDOM["games/domain<br/>TriviaEngine, BattleEngine, Achievement"]
-    GCONTR["games/domain/gamification_repository.dart<br/>GamificationRepository, TriviaScore, BattleStats"]
-    SDOM["settings/domain/debug_console.dart<br/>DebugConsole, SyncRecord"]
-    PDOM["profile/domain y regions/domain<br/>TrainerProfile, RegionInfo"]
-    CS["core/connectivity/connectivity_state.dart<br/>ConnectivityService, composeIndicator"]
-    FAIL["core/error/failures.dart<br/>Failure sellada"]
-  end
-  subgraph DA["Datos"]
-    direction TB
-    REPO["data/repositories<br/>PokedexRepositoryImpl"]
-    SYNC["data/sync/sync_engine.dart<br/>SyncEngine"]
-    LOCAL["data/local<br/>PokedexLocalDataSource"]
-    REMOTE["data/remote<br/>GraphQLPokeApiRemoteDataSource, dtos, queries"]
-    MAP["data/mappers<br/>entity_mappers, record_hashes"]
-    IMG["data/images/image_store.dart<br/>FileImageStore"]
-    GREPO["games/data/drift_gamification_repository.dart<br/>DriftGamificationRepository"]
-    SDATA["settings/data/drift_debug_console.dart<br/>DriftDebugConsole"]
-    MON["core/network<br/>ConnectivityMonitor, retry, ApiFailureSimulator"]
-    DB["core/database<br/>AppDatabase Drift, tables.dart"]
-  end
-  subgraph EXT["Fuera de la app"]
-    API[("PokéAPI GraphQL v1beta2")]
-    SQL[("SQLite pokedex.sqlite")]
-    FS[("Archivos images/sprite, images/artwork")]
-  end
-  CAT --> CONTR
-  DET --> CONTR
-  FAV --> CONTR
-  GAMES --> GDOM
-  GAMES --> GCONTR
-  GAMES --> CONTR
-  SET --> SDOM
-  SET --> CONTR
-  PROF --> PDOM
-  PROF --> GCONTR
-  REG --> PDOM
-  REG --> CONTR
-  APP --> CS
-  DI --> REPO
-  DI --> SYNC
-  DI --> MON
-  DI --> GREPO
-  DI --> SDATA
-  REPO -. implementa .-> CONTR
-  SYNC -. implementa .-> CONTR
-  MON -. implementa .-> CS
-  GREPO -. implementa .-> GCONTR
-  SDATA -. implementa .-> SDOM
-  REPO --> LOCAL
-  REPO --> MAP
-  REPO --> ENT
-  SYNC --> LOCAL
-  SYNC --> REMOTE
-  SYNC --> IMG
-  SYNC --> CS
-  SYNC --> FAIL
-  REMOTE --> FAIL
-  LOCAL --> DB
-  GREPO --> DB
-  SDATA --> DB
-  DB --> SQL
-  REMOTE --> API
-  MON --> API
-  IMG --> FS
-  UC --> CONTR
-```
+![Arquitectura por capas: presentación, dominio, datos y servicios externos](diagramas/01-capas.svg)
+
+Qué mirar: ninguna flecha sale del dominio hacia datos o presentación, y ninguna
+pantalla apunta a una clase de `data/`. Las flechas punteadas son las
+implementaciones de los contratos del dominio, que `app/di/providers.dart` crea
+y expone. La excepción a la vista es `MediaCache` (`core/media`): la ficha, la
+batalla y las regiones la usan para el arte y los gritos guardados en disco.
+Fuente: [`diagramas/01-capas.mmd`](diagramas/01-capas.mmd).
 
 ## 2. Modelo de datos local
 
-```mermaid
-erDiagram
-  POKEMON {
-    int id PK
-    text name
-    text name_es
-    text name_en
-    text name_ja
-    int species_id
-    bool is_default
-    text form_name_es
-    text form_name_en
-    int generation_id
-    int evolution_chain_id
-    int hp
-    int attack
-    int defense
-    int special_attack
-    int special_defense
-    int speed
-    int stat_total
-    text sprite_url
-    text artwork_url
-    text shiny_artwork_url
-    text sprite_file
-    text artwork_file
-    bool has_detail
-    int height
-    int weight
-    text flavor_es
-    text flavor_en
-    text egg_groups
-    int capture_rate
-    bool is_legendary
-    bool is_mythical
-  }
-  POKE_TYPES {
-    int id PK
-    text name
-    text name_es
-    text name_en
-  }
-  POKEMON_TYPES {
-    int pokemon_id PK
-    int slot PK
-    int type_id
-  }
-  TYPE_EFFICACY {
-    int attack_type_id PK
-    int target_type_id PK
-    int factor
-  }
-  GENERATIONS {
-    int id PK
-    text name
-    text region_name
-  }
-  VERSION_GROUPS {
-    int id PK
-    text name
-    int generation_id
-    int sort_order
-  }
-  ABILITIES {
-    int id PK
-    text name
-    text name_es
-    text name_en
-    text effect_es
-    text effect_en
-  }
-  POKEMON_ABILITIES {
-    int pokemon_id PK
-    int ability_id PK
-    bool is_hidden
-  }
-  MOVES {
-    int id PK
-    text name
-    int power
-    int accuracy
-    int pp
-    int type_id
-    int damage_class_id
-  }
-  POKEMON_MOVES {
-    int pokemon_id PK
-    int move_id PK
-    int version_group_id PK
-    int method_id PK
-    int level PK
-  }
-  EVOLUTIONS {
-    int species_id PK
-    int chain_id
-    int from_species_id
-    text name
-    text trigger
-    int min_level
-    text item
-    int min_happiness
-    text time_of_day
-  }
-  FAVORITES {
-    int pokemon_id PK
-    datetime added_at
-  }
-  TRIVIA_SCORES {
-    int id PK
-    int score
-    int correct
-    int total
-    int best_streak
-    int duration_ms
-    datetime played_at
-  }
-  ACHIEVEMENTS {
-    text id PK
-    datetime unlocked_at
-  }
-  BATTLE_RECORDS {
-    int id PK
-    int player_id
-    int rival_id
-    bool won
-    int turns
-    datetime played_at
-  }
-  SYNC_META {
-    text resource PK
-    datetime last_synced_at
-    text content_hash
-    text status
-    int attempts
-    text last_error
-  }
-  APP_SETTINGS {
-    text key PK
-    text value
-  }
-  GENERATIONS ||--o{ POKEMON : "generation_id"
-  POKEMON ||--o{ POKEMON : "species_id: formas (is_default = 0)"
-  POKEMON ||--|{ POKEMON_TYPES : "1 o 2 tipos"
-  POKE_TYPES ||--o{ POKEMON_TYPES : "type_id"
-  POKE_TYPES ||--o{ TYPE_EFFICACY : "atacante y defensor"
-  POKEMON ||--o{ POKEMON_ABILITIES : "pokemon_id"
-  ABILITIES ||--o{ POKEMON_ABILITIES : "ability_id"
-  POKEMON ||--o{ POKEMON_MOVES : "pokemon_id"
-  MOVES ||--o{ POKEMON_MOVES : "move_id"
-  VERSION_GROUPS ||--o{ POKEMON_MOVES : "version_group_id"
-  GENERATIONS ||--o{ VERSION_GROUPS : "generation_id"
-  POKE_TYPES ||--o{ MOVES : "type_id"
-  POKEMON }o--o{ EVOLUTIONS : "evolution_chain_id = chain_id"
-  POKEMON ||--o| FAVORITES : "dato del usuario"
-  POKEMON ||--o{ BATTLE_RECORDS : "player_id, rival_id"
-  POKEMON ||--o{ SYNC_META : "pokemon:id y detail:id"
-```
+![Modelo entidad relación con las 17 tablas del esquema 3](diagramas/02-modelo-datos.svg)
+
+Qué mirar: las relaciones son lógicas, porque `tables.dart` no declara
+`FOREIGN KEY`. La integridad la dan las claves primarias compuestas y los upsert
+dentro de transacciones. Las formas son filas de `pokemon` con `is_default = 0`
+que apuntan a su especie por `species_id`. Los datos del usuario (`favorites`,
+`trivia_scores`, `achievements`, `battle_records`, `app_settings`) viven en
+tablas propias que la sincronización no toca. Fuente:
+[`diagramas/02-modelo-datos.mmd`](diagramas/02-modelo-datos.mmd).
 
 ## 3. Flujo de sincronización
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant UI as CatalogScreen
-  participant ST as catalogItemsProvider
-  participant RE as PokedexRepositoryImpl
-  participant DB as Drift (SQLite)
-  participant SE as SyncEngine
-  participant CM as ConnectivityMonitor
-  participant API as PokéAPI GraphQL
-  participant IMG as Imágenes (raw.githubusercontent.com)
-  UI->>ST: ref.watch
-  ST->>RE: watchCatalog(query, limit 60)
-  RE->>DB: SELECT ... WHERE is_default = 1 LIMIT 60 (watch)
-  DB-->>UI: filas locales (o lista vacía)
-  CM->>API: query Health (timeout 5 s)
-  API-->>CM: ok
-  CM-->>SE: watch() emite online
-  SE->>SE: _once('refresh') y checkIntegrity() (OF-20, al recuperar la conectividad)
-  SE-->>UI: SyncState syncing (indicador)
-  opt datos estáticos con más de 7 días o borrados por la migración
-    SE->>API: StaticData con versiongroup (timeout 12 s, hasta 4 intentos, esperas 0.5, 1 y 2 s)
-    SE->>DB: upsertStatic en transacción
-  end
-  SE->>API: CatalogIds (1025 ids, is_default = true)
-  SE->>DB: localIds()
-  loop faltantes en lotes de 100
-    SE->>API: CatalogByIds(_in: lote)
-    API-->>SE: DTO validados (descarta incompletos)
-    SE->>DB: upsertSummaries en transacción (hash sha1 por fila)
-    DB-->>RE: Drift notifica tablas cambiadas
-    RE-->>UI: nueva lista desde la base
-  end
-  SE->>DB: resourcesNeedingRefresh (stale, error o TTL vencido)
-  opt hay vencidos o alterados
-    SE->>API: CatalogByIds y Detail
-    SE->>DB: reescribe solo si el hash cambió
-  end
-  SE->>DB: touchCatalog (sync_meta catalog)
-  SE-->>UI: SyncState idle, lastSyncedAt
-  SE-)IMG: sprites por HTTP en segundo plano (4 en paralelo)
-  IMG--)SE: PNG guardados como archivo, ruta a la base
-  alt la API falla con red
-    API--xSE: 5xx, timeout o 429 (sync: reintento N tras ...)
-    SE->>CM: reportServiceFailure()
-    SE->>DB: recordFailure(catalog)
-    CM-->>UI: servicio no disponible, sondeo cada 15 s
-  end
-```
+![Diagrama de secuencia de la sincronización, de la pantalla a PokéAPI](diagramas/03-sincronizacion.svg)
+
+Qué mirar: los pasos 1 a 3 (la pantalla lee la base) ocurren antes de cualquier
+red. Los datos que ve la pantalla salen siempre de la base; las otras flechas
+hacia la pantalla solo avisan el estado (`SyncState` y el indicador), nunca
+traen datos de la API. Solo se piden los ids que faltan, en lotes de 100, cada
+lote en una transacción.
+Fuente: [`diagramas/03-sincronizacion.mmd`](diagramas/03-sincronizacion.mmd).
 
 ## 4. Máquina de estados del indicador
 
-```mermaid
-stateDiagram-v2
-  direction LR
-  state "Comprobando (se pinta Sin conexión)" as Checking
-  state "En línea" as Online
-  state "Sincronizando" as Syncing
-  state "Sin conexión" as Offline
-  state "Servicio no disponible" as Unavailable
-  [*] --> Checking: arranque
-  Checking --> Online: hay red y la sonda responde en 5 s
-  Checking --> Offline: ninguna red
-  Checking --> Unavailable: red pero la sonda falla o tarda
-  Online --> Syncing: refresh() emite syncing
-  Syncing --> Online: refresh() termina, idle
-  Syncing --> Unavailable: fallo transitorio, reportServiceFailure
-  Syncing --> Offline: se pierde la red
-  Online --> Offline: connectivity_plus sin red
-  Online --> Unavailable: simulador activo o sonda falla
-  Offline --> Online: vuelve la red y la sonda responde
-  Offline --> Unavailable: vuelve la red, la API no
-  Unavailable --> Online: sonda cada 15 s, cambio de red o Reintentar
-  Unavailable --> Offline: se pierde la red
-```
+![Máquina de estados del indicador con sus cuatro estados visibles](diagramas/04-indicador.svg)
+
+Qué mirar: `composeIndicator` combina la disponibilidad del servicio con la
+actividad de la sincronización. Sincronizando solo existe estando en línea.
+Una pérdida de red se confirma durante 2 s antes de pintar Sin conexión
+(IND-06). Fuente: [`diagramas/04-indicador.mmd`](diagramas/04-indicador.mmd).
+
+## 5. Máquina de estados de la sincronización
+
+![Máquina de estados de la sincronización: inactiva, sincronizando, completada y fallida](diagramas/05-estado-sincronizacion.svg)
+
+Qué mirar: el Diagrama 3 del enunciado nombra Inactiva, Sincronizando,
+Completada, Fallida y EsperandoReintento. En el código, `SyncActivity` tiene dos
+valores (idle y syncing): Completada y Fallida son idle con `lastSyncedAt` o con
+`lastError`, y EsperandoReintento ocurre dentro de `retryWithBackoff`, sin salir
+de syncing. Fuente:
+[`diagramas/05-estado-sincronizacion.mmd`](diagramas/05-estado-sincronizacion.mmd).
+
+## 6. Al abrir la app
+
+![Flujo de arranque: la pantalla y el segundo plano en paralelo](diagramas/06-arranque.svg)
+
+Qué mirar: la pantalla y la red avanzan en paralelo. El catálogo se pinta con
+lo que hay en la base aunque no haya red, y lo que llega de la API aparece
+porque Drift avisa del cambio. Fuente: [`diagramas/06-arranque.mmd`](diagramas/06-arranque.mmd).
+
+## 7. Datos alterados
+
+![Detección y restauración de datos alterados en la base local](diagramas/07-integridad.svg)
+
+Qué mirar: los cuatro momentos de OF-20, más el regreso a la app y el botón del
+Laboratorio. Una fila alterada queda `stale` y se restaura con la versión de
+PokéAPI. Las tablas del usuario nunca se sobrescriben. Fuente:
+[`diagramas/07-integridad.mmd`](diagramas/07-integridad.mmd).

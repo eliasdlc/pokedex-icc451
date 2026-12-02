@@ -90,6 +90,8 @@ class ConnectivityMonitor implements ConnectivityService {
   }
 
   void _emit(ServiceAvailability next) {
+    // Una sonda en vuelo puede terminar después de cerrar: ni evento ni timer.
+    if (_controller.isClosed) return;
     _retryTimer?.cancel();
     if (next != ServiceAvailability.online) {
       // Mientras no haya servicio, vuelve a sondear cada cierto tiempo.

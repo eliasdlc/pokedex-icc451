@@ -1,0 +1,54 @@
+---
+title: "Al abrir la app: la interfaz no espera a la red (OF-03)"
+config:
+  layout: dagre
+  flowchart:
+    curve: rounded
+    subGraphTitleMargin:
+      top: 4
+      bottom: 16
+---
+flowchart TB
+  %% dagre en vez de ELK: ELK apila los dos bloques; dagre los pone lado a lado.
+  %% Los &nbsp; de los títulos solo los corren para que las flechas de main() no los atraviesen.
+  START(["Abrir la app"]) --> MAIN["main(): ProviderScope<br/>y PokedexApp"]
+  MAIN --> INIT["PokedexApp.initState<br/>lee syncServiceProvider"]
+  MAIN --> SETT{"settingsProvider:<br/>¿ya pasó el<br/>onboarding?"}
+
+  subgraph BG["En segundo plano (app/di/providers.dart)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+    direction TB
+    INIT --> MON["ConnectivityMonitor.start():<br/>escucha connectivity_plus<br/>y sondea la API"]
+    INIT --> ENG["SyncEngine.start():<br/>lee sync_meta y el conteo local,<br/>arranca el vigilante de integridad (20 s)<br/>y comprueba la integridad de inmediato"]
+    MON --> PROBE{"¿Qué responde<br/>la sonda Health?"}
+    PROBE -- "hay red y la API responde" --> ON["En línea"]
+    PROBE -- "no hay red" --> OFF["Sin conexión:<br/>nueva sonda en 15 s"]
+    PROBE -- "hay red, la API no" --> NA["Servicio no disponible:<br/>nueva sonda en 15 s"]
+    ON --> REF["refresh() y checkIntegrity():<br/>estáticos, delta en lotes de 100,<br/>revalidación"]
+    REF --> WRITE["upsert en transacciones<br/>sobre la base local"]
+  end
+
+  subgraph FG["&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;En pantalla"]
+    direction TB
+    SETT -- "no" --> ONB["OnboardingScreen"]
+    ONB --> HOME
+    SETT -- "sí" --> HOME["HomeShell: el catálogo lee la base<br/>local al instante (lotes de 60)"]
+    %% Enlace largo: deja "En pantalla" al lado del segundo plano, no debajo.
+    HOME -----> SHOW["Muestra lo guardado, o el estado vacío<br/>con una acción si aún no hay datos"]
+  end
+
+  WRITE -. "Drift notifica el cambio" .-> SHOW
+  RESUME(["Volver a la app"]) --> RES["onResume: recheck()<br/>y checkIntegrity()"]
+  RES --> PROBE
+
+  classDef ui fill:#E8F1FB,stroke:#2F6DB5,color:#13294B
+  classDef bg fill:#FFF1E0,stroke:#B86A14,color:#4A2A05
+  classDef ok fill:#E7F5EA,stroke:#2E7D45,color:#123A1F
+  classDef off fill:#F1F2F4,stroke:#6B7380,color:#1C2128
+  classDef bad fill:#FDECEC,stroke:#B4232A,color:#4A0D10
+  class ONB,HOME,SHOW,SETT ui
+  class MON,ENG,PROBE,REF,WRITE,RES bg
+  class ON ok
+  class OFF off
+  class NA bad
+  style BG fill:#FFF9F1,stroke:#B86A14
+  style FG fill:#F6FAFE,stroke:#2F6DB5

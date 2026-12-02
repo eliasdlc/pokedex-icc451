@@ -1,0 +1,41 @@
+---
+title: "Máquina de estados de la sincronización (SyncState en SyncEngine)"
+---
+stateDiagram-v2
+  %% TB en vez de LR: con LR medía 1734 px de ancho y el texto quedaba diminuto.
+  %% "note left of" deja la nota al lado de Fallida y no muy por debajo.
+  direction TB
+  state "Inactiva<br/>activity = idle" as Idle
+  state "Sincronizando<br/>activity = syncing" as Syncing {
+    direction TB
+    state "Pidiendo a la API<br/>estáticos, delta, revalidación" as Calling
+    state "Esperando reintento<br/>0.5, 1 y 2 s con jitter" as Waiting
+    [*] --> Calling
+    Waiting --> Calling: vence la espera
+    Calling --> Waiting: fallo transitorio,<br/>intento<br/>menor que 4
+  }
+  state "Completada<br/>idle, lastSyncedAt nuevo" as Done
+  state "Fallida<br/>idle, lastError guardado" as Failed
+
+  [*] --> Idle: start() lee sync_meta
+  Idle --> Syncing: refresh() con servicio,<br/>o manual
+  Syncing --> Done: todo guardado, touchCatalog()
+  Syncing --> Failed: 4 intentos o fallo<br/>no transitorio
+  Done --> Syncing: desde Completada: reconexión,<br/>integridad o Sincronizar
+  Failed --> Syncing: desde Fallida: vuelve el<br/>servicio o Reintentar ahora
+
+  note left of Failed
+    recordFailure(catalog) en sync_meta;
+    si el fallo es transitorio,
+    reportServiceFailure() pasa el
+    indicador a Servicio no disponible
+  end note
+
+  classDef ok fill:#E7F5EA,stroke:#2E7D45,color:#123A1F
+  classDef busy fill:#E8F1FB,stroke:#2F6DB5,color:#13294B
+  classDef idle fill:#F1F2F4,stroke:#6B7380,color:#1C2128
+  classDef bad fill:#FDECEC,stroke:#B4232A,color:#4A0D10
+  class Done ok
+  class Calling,Waiting busy
+  class Idle idle
+  class Failed bad

@@ -13,8 +13,6 @@ import '../local/pokedex_local_data_source.dart';
 import '../mappers/record_hashes.dart';
 import '../remote/pokeapi_remote_data_source.dart';
 
-/// Sincroniza remoto a local en segundo plano: pide solo lo que falta, lo
-/// vencido o lo alterado, sin duplicar y con un trabajo por recurso.
 class SyncEngine implements SyncService {
   SyncEngine({
     required PokeApiRemoteDataSource remote,
@@ -89,7 +87,6 @@ class SyncEngine implements SyncService {
       (count) => _emit(_state.copyWith(localCount: count)),
     );
 
-    // Al volver el servicio se reanuda y se revisa la integridad.
     _availabilitySub = _connectivity.watch().listen((availability) {
       if (availability != ServiceAvailability.online) return;
       unawaited(refresh());
@@ -160,7 +157,6 @@ class SyncEngine implements SyncService {
     await _local.upsertStatic(await _call(_remote.fetchStaticData));
   }
 
-  /// Delta del catálogo: ids remotos menos ids locales = lo que falta.
   Future<void> _syncCatalogDelta() async {
     final remoteIds = await _call(_remote.fetchCatalogIds);
     _emit(_state.copyWith(remoteTotal: remoteIds.length));
@@ -173,8 +169,6 @@ class SyncEngine implements SyncService {
     }
   }
 
-  /// Revalida lo vencido (TTL) o alterado (stale): pide esos ids, compara
-  /// huellas y solo reescribe lo que cambió.
   Future<void> _revalidate() async {
     final attempted = <int>{};
     while (true) {
@@ -195,56 +189,65 @@ class SyncEngine implements SyncService {
         );
       }
     }
-    // Los detalles alterados o vencidos se vuelven a pedir uno por uno.
     for (final resource in await _local.resourcesNeedingRefresh(
       'detail:',
       limit: 30,
     )) {
-      await _fetchDetail(int.parse(resource.split(':').last));
+      try {
+        await _fetchDetail(int.parse(resource.split(':').last));
+      } on Failure catch (failure) {
+        // Una ficha que la API ya no entrega queda en error y no frena el resto;
+        // una caída del servicio sí corta la pasada.
+        if (failure.isTransient) rethrow;
+        await _local.recordFailure(resource, failure.message);
+      }
     }
   }
 
   @override
-  Future<void> ensureDetail(
-    int pokemonId,
-  ) => _once('detail:$pokemonId', () async {
-    // Si este Pokémon fue alterado, queda stale y se vuelve a pedir a la API.
-    final tampered = await _local.findTamperedResources(onlyId: pokemonId);
-    if (tampered.isNotEmpty) {
-      debugPrint('integridad: $tampered alterados, al abrir la ficha');
-      await _local.markStale(tampered);
-    }
-    final summaryMeta = await _local.meta(summaryResource(pokemonId));
-    if (summaryMeta?.status == 'stale' &&
-        _connectivity.current == ServiceAvailability.online) {
+  Future<void> ensureDetail(int pokemonId) => _once(
+    'detail:$pokemonId',
+    () async {
+      final tampered = await _local.findTamperedResources(onlyId: pokemonId);
+      if (tampered.isNotEmpty) {
+        debugPrint('integridad: $tampered alterados, al abrir la ficha');
+        await _local.markStale(tampered);
+      }
+      final summaryMeta = await _local.meta(summaryResource(pokemonId));
+      if (summaryMeta?.status == 'stale' &&
+          _connectivity.current == ServiceAvailability.online) {
+        try {
+          await _local.upsertSummaries(
+            await _call(() => _remote.fetchByIds([pokemonId])),
+          );
+        } on Failure catch (failure) {
+          if (failure.isTransient) _connectivity.reportServiceFailure();
+        }
+      }
+      final row = await _local.pokemonById(pokemonId);
+      final meta = await _local.meta(detailResource(pokemonId));
+      // Preferencia en línea: con servicio, la ficha abierta se revalida pasada
+      // una hora; el TTL de 7 días es para la pasada de fondo.
+      final fresh =
+          row != null &&
+          row.hasDetail &&
+          meta?.status == 'ok' &&
+          meta?.lastSyncedAt != null &&
+          DateTime.now().difference(meta!.lastSyncedAt!) <
+              AppConfig.revalidateOnOpen;
+      final needsArtwork =
+          row != null && row.artworkFile == null && row.artworkUrl != null;
+      if (fresh && !needsArtwork) return;
+      if (_connectivity.current != ServiceAvailability.online) return;
       try {
-        await _local.upsertSummaries(
-          await _call(() => _remote.fetchByIds([pokemonId])),
-        );
+        if (!fresh) await _fetchDetail(pokemonId);
+        await _saveArtwork(pokemonId);
       } on Failure catch (failure) {
         if (failure.isTransient) _connectivity.reportServiceFailure();
+        await _local.recordFailure(detailResource(pokemonId), failure.message);
       }
-    }
-    final row = await _local.pokemonById(pokemonId);
-    final meta = await _local.meta(detailResource(pokemonId));
-    final fresh =
-        row != null &&
-        row.hasDetail &&
-        meta?.status == 'ok' &&
-        meta?.lastSyncedAt != null &&
-        DateTime.now().difference(meta!.lastSyncedAt!) < AppConfig.freshnessTtl;
-    final needsArtwork =
-        row != null && row.artworkFile == null && row.artworkUrl != null;
-    if (fresh && !needsArtwork) return;
-    if (_connectivity.current != ServiceAvailability.online) return;
-    try {
-      if (!fresh) await _fetchDetail(pokemonId);
-      await _saveArtwork(pokemonId);
-    } on Failure catch (failure) {
-      if (failure.isTransient) _connectivity.reportServiceFailure();
-      await _local.recordFailure(detailResource(pokemonId), failure.message);
-    }
-  });
+    },
+  );
 
   Future<void> _fetchDetail(int pokemonId) async {
     final dto = await _call(() => _remote.fetchDetail(pokemonId));
@@ -271,8 +274,7 @@ class SyncEngine implements SyncService {
     await _local.setImageFiles({pokemonId: (sprite: sprite, artwork: artwork)});
   }
 
-  /// Sprites del catálogo, en lotes y con concurrencia limitada. Se detiene en
-  /// cuanto se pierde el servicio y continúa en la próxima reconexión.
+  /// Se detiene al perder el servicio y sigue en la próxima reconexión.
   Future<void> _downloadMissingSprites() => _once('sprites', () async {
     while (!_disposed && _connectivity.current == ServiceAvailability.online) {
       final pending = await _local.pokemonMissingSprites();
@@ -292,8 +294,6 @@ class SyncEngine implements SyncService {
     }
   });
 
-  /// Marca como alterado lo editado a mano y, con servicio, lo corrige desde
-  /// la API.
   @override
   Future<int> checkIntegrity() async {
     final tampered = await _local.findTamperedResources();
@@ -314,7 +314,7 @@ class SyncEngine implements SyncService {
   Future<void> dispose() async {
     _disposed = true;
     _integrityTimer?.cancel();
-    // Espera a que terminen los trabajos en curso antes de soltar la base.
+    // Espera los trabajos en curso antes de soltar la base.
     await Future.wait([..._inFlight.values]);
     await _availabilitySub?.cancel();
     await _countSub?.cancel();

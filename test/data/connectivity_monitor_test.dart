@@ -53,4 +53,17 @@ void main() {
     expect(await monitor.recheck(), ServiceAvailability.offline);
     expect(monitor.current, ServiceAvailability.offline);
   });
+
+  test('una sonda que termina después de cerrar no emite ni agenda', () async {
+    final answer = Completer<bool>();
+    final late = ConnectivityMonitor(
+      probe: () => answer.future,
+      simulator: ApiFailureSimulator(),
+      connectivity: network,
+    )..start();
+    await late.dispose();
+    answer.complete(false);
+    // Sin el arreglo: StateError al emitir en un stream cerrado y un timer vivo.
+    await expectLater(late.recheck(), completes);
+  });
 }

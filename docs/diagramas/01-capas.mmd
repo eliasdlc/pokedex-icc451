@@ -1,0 +1,113 @@
+---
+title: "Arquitectura por capas: flecha continua = depende de, punteada = implementa el contrato"
+---
+flowchart TB
+  subgraph P["Presentación: Flutter y Riverpod"]
+    CAT["<b>Catálogo</b><br/>catalog_screen,<br/>catalog_controller,<br/>type_sheet, sort_sheet"]
+    PRO["<b>Perfil</b><br/>profile_screen,<br/>trainer_card"]
+    DET["<b>Ficha</b><br/>detail_screen,<br/>detail_providers,<br/>share_card"]
+    FAV["<b>Favoritos</b><br/>favorites_screen"]
+    SET["<b>Ajustes</b><br/>settings_screen,<br/>lab_screen"]
+    GAM["<b>Juegos</b><br/>play, trivia y<br/>battle_screen,<br/>games_providers"]
+    HDR["<b>Indicador</b><br/>shared/widgets:<br/>pokedex_header,<br/>connection_sheet"]
+    REG["<b>Regiones</b><br/>regions_screen,<br/>region_screen"]
+  end
+
+  subgraph D["Dominio: Dart puro, sin Flutter ni Drift"]
+    SDOM["<b>Laboratorio</b><br/>DebugConsole"]
+    FAIL["<b>Errores</b><br/>Failure sellada"]
+    GDOM["<b>Juegos</b><br/>TriviaEngine,<br/>BattleEngine,<br/>GamificationRepository"]
+    PDOM["<b>Perfil y regiones</b><br/>TrainerProfile,<br/>RegionInfo"]
+    CONTR["<b>Catálogo</b><br/>PokedexRepository,<br/>SyncService, entidades,<br/>ToggleFavorite,<br/>computeMatchups"]
+    CS["<b>Conectividad</b><br/>ConnectivityService,<br/>SyncState,<br/>composeIndicator"]
+  end
+
+  subgraph DA["Datos: implementaciones, creadas en app/di/providers.dart"]
+    SYNC["<b>SyncEngine</b>"]
+    IMG["<b>FileImageStore</b>"]
+    GREPO["<b>DriftGamification<br/>Repository</b>"]
+    REPO["<b>PokedexRepositoryImpl</b>"]
+    REMOTE["<b>GraphQLPokeApi<br/>RemoteDataSource</b><br/>queries, dtos"]
+    LOCAL["<b>PokedexLocalDataSource</b>"]
+    DB["<b>AppDatabase</b><br/>core/database:<br/>Drift, tables.dart"]
+    SDATA["<b>DriftDebugConsole</b>"]
+    MAP["<b>Mappers</b><br/>entity_mappers,<br/>record_hashes"]
+    MON["<b>ConnectivityMonitor</b><br/>core/network:<br/>sonda inyectada, remote.probe"]
+    NET["<b>retry y ApiFailureSimulator</b><br/>core/network"]
+    MEDIA["<b>MediaCache</b><br/>core/media: arte y gritos<br/>guardados en disco"]
+  end
+
+  subgraph EXT["Fuera de la app"]
+    FS[("Archivos<br/>images/sprite y artwork")]
+    SQL[("SQLite<br/>pokedex.sqlite")]
+    API[("PokéAPI<br/>GraphQL v1beta2")]
+  end
+
+  %% Orden visual, no son dependencias: los enlaces invisibles parten Presentación
+  %% en dos filas y mantienen Dominio encima de Datos. El orden de nodos y aristas
+  %% también fija el layout (ELK): cambiarlo puede añadir cruces.
+  PRO ~~~ CAT
+  REG ~~~ DET
+  GAM ~~~ FAV
+  SET ~~~ HDR
+  D ~~~ DA
+
+
+  %% Datos apunta hacia Dominio: punteada = implementa el contrato
+  REPO -.-> CONTR
+  REMOTE --> API
+  SYNC --> REMOTE
+  SYNC --> IMG
+  FAV --> CONTR
+  REG --> CONTR
+  REPO --> LOCAL
+  REPO --> MAP
+  SYNC --> LOCAL
+  SDATA --> DB
+  SET --> SDOM
+  SYNC -.-> CONTR
+  LOCAL --> DB
+  GREPO --> DB
+  REG --> PDOM
+  MON -.-> CS
+  SET --> CONTR
+  PRO --> PDOM
+  LOCAL --> MAP
+  REMOTE --> FAIL
+  SYNC --> CS
+  HDR --> CS
+  DET --> CONTR
+  DB --> SQL
+  SDATA -.-> SDOM
+  GAM --> GDOM
+  PRO --> GDOM
+  IMG --> FS
+  CAT --> CONTR
+  GREPO -.-> GDOM
+  GAM --> CONTR
+  CAT --> CS
+  DET --> CS
+  LOCAL --> REMOTE
+  SYNC --> MAP
+  REPO --> DB
+  MAP --> DB
+  SYNC --> NET
+  REMOTE --> NET
+  MON --> NET
+  IMG --> MEDIA
+  DET --> MEDIA
+  GAM --> MEDIA
+  REG --> MEDIA
+
+  classDef pres fill:#E8F1FB,stroke:#2F6DB5,color:#13294B
+  classDef dom fill:#E7F5EA,stroke:#2E7D45,color:#123A1F
+  classDef data fill:#FFF1E0,stroke:#B86A14,color:#4A2A05
+  classDef ext fill:#F1F2F4,stroke:#6B7380,color:#1C2128
+  class HDR,CAT,DET,FAV,REG,GAM,PRO,SET pres
+  class CS,CONTR,PDOM,GDOM,SDOM,FAIL dom
+  class MON,NET,MEDIA,REPO,SYNC,MAP,LOCAL,REMOTE,IMG,GREPO,SDATA,DB data
+  class API,SQL,FS ext
+  style P fill:#F6FAFE,stroke:#2F6DB5
+  style D fill:#F5FBF6,stroke:#2E7D45
+  style DA fill:#FFF9F1,stroke:#B86A14
+  style EXT fill:#F8F9FA,stroke:#6B7380
