@@ -4,6 +4,7 @@ import '../../../shared/l10n_x.dart';
 import '../domain/trainer_profile.dart';
 import 'pixel_art.dart';
 import 'trainer_card_art.dart';
+import 'trainer_sprites.dart';
 
 /// Objeto del juego: colores fijos y 360x216 sin escalar; solo se reduce con `FittedBox` si no cabe.
 class TrainerCard extends StatelessWidget {
@@ -188,6 +189,8 @@ class TrainerCard extends StatelessWidget {
     );
   }
 
+  Rect get _box => trainerVisibleBox(profile.character);
+
   Widget _portrait() => Positioned(
     left: 234,
     top: 45,
@@ -219,16 +222,15 @@ class TrainerCard extends StatelessWidget {
                   height: 3,
                   child: ColoredBox(color: _groundLine),
                 ),
+                // A escala 1 el pixel del sprite queda entero; los pies pisan el suelo.
                 Positioned(
-                  left: 1.5,
-                  top: 10,
-                  width: 96,
-                  height: 96,
-                  child: Image.asset(
-                    'assets/icons/trainer_card_portrait.png',
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                    excludeFromSemantics: true,
+                  left: 49.5 - _box.center.dx,
+                  top: 86 - _box.bottom,
+                  width: trainerSpriteSide,
+                  height: trainerSpriteSide,
+                  child: TrainerSprite(
+                    character: profile.character,
+                    size: trainerSpriteSide,
                   ),
                 ),
                 Positioned(

@@ -1,6 +1,9 @@
+import 'trainer_identity.dart';
+
 class TrainerProfile {
   const TrainerProfile({
     this.name,
+    this.character = TrainerCharacter.red,
     required this.pokedexSaved,
     this.bestTrivia,
     required this.battlesWon,
@@ -9,6 +12,8 @@ class TrainerProfile {
 
   /// Null mientras no exista el ajuste: la ficha escribe "Entrenador".
   final String? name;
+
+  final TrainerCharacter character;
 
   final int pokedexSaved;
 

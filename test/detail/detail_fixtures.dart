@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:pokedex/app/di/providers.dart';
+import 'package:pokedex/app/di/trainer_providers.dart';
 import 'package:pokedex/app/theme/app_theme.dart';
 import 'package:pokedex/core/connectivity/connectivity_state.dart';
 import 'package:pokedex/features/pokedex/domain/entities/poke_type.dart';
 import 'package:pokedex/features/pokedex/domain/entities/pokemon_detail.dart';
 import 'package:pokedex/features/pokedex/domain/entities/pokemon_summary.dart';
 import 'package:pokedex/features/pokedex/presentation/catalog/catalog_controller.dart';
+import 'package:pokedex/features/profile/domain/trainer_identity.dart';
 import 'package:pokedex/l10n/gen/app_localizations.dart';
+
+import '../support/fakes.dart';
 
 const grass = PokeType(
   id: 12,
@@ -64,12 +68,14 @@ PokemonDetail bulbasaur({
   List<PokemonMove>? moves,
   EvolutionNode? evolution,
   String? shinyUrl = 'https://img/shiny/1.png',
+  int height = 7,
+  String name = 'Bulbasaur',
 }) => PokemonDetail(
   summary: PokemonSummary(
     id: id,
     slug: 'bulbasaur',
-    nameEs: 'Bulbasaur',
-    nameEn: 'Bulbasaur',
+    nameEs: name,
+    nameEn: name,
     nameJa: nameJa,
     generationId: generationId,
     types: const [grass, poison],
@@ -87,7 +93,7 @@ PokemonDetail bulbasaur({
     artworkFile: null,
     isFavorite: favorite,
   ),
-  height: 7,
+  height: height,
   weight: (weightKg * 10).round(),
   flavorEs: 'Hay una semilla de planta en su lomo desde que nace.',
   flavorEn: 'A strange seed was planted on its back at birth.',
@@ -142,6 +148,7 @@ Widget host(
   Widget child, {
   List<Override> overrides = const [],
   bool disableAnimations = false,
+  TrainerIdentity trainer = const TrainerIdentity(),
 }) => ProviderScope(
   overrides: [
     indicatorProvider.overrideWithValue(
@@ -158,6 +165,7 @@ Widget host(
       (ref) => Stream.value(const [grass, poison, fire, normal]),
     ),
     generationsProvider.overrideWith((ref) => Stream.value(const [])),
+    trainerRepositoryProvider.overrideWithValue(FakeTrainerRepository(trainer)),
     ...overrides,
   ],
   child: MaterialApp(

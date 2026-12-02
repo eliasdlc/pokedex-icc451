@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/profile/domain/trainer_identity.dart';
+import '../features/profile/presentation/profile_providers.dart';
+import '../features/profile/presentation/trainer_form.dart';
 import '../shared/l10n_x.dart';
 import '../shared/widgets/pixel_icon.dart';
 import '../shared/widgets/pokedex_header.dart';
@@ -16,9 +19,12 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  static const _pageCount = 3;
+  static const _pageCount = 4;
 
   final _pages = PageController();
+  late final _name = TextEditingController()
+    ..addListener(() => setState(() {}));
+  TrainerCharacter _character = TrainerCharacter.red;
   int _page = 0;
 
   bool get _last => _page == _pageCount - 1;
@@ -26,10 +32,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   void dispose() {
     _pages.dispose();
+    _name.dispose();
     super.dispose();
   }
 
-  void _finish() => ref.read(settingsProvider.notifier).completeOnboarding();
+  void _skip() => ref.read(settingsProvider.notifier).completeOnboarding();
+
+  Future<void> _finish() async {
+    final name = validTrainerName(_name.text);
+    if (name == null) return;
+    await ref
+        .read(trainerProvider.notifier)
+        .save(TrainerIdentity(name: name, character: _character));
+    await ref.read(settingsProvider.notifier).completeOnboarding();
+  }
 
   void _next() => _pages.nextPage(
     duration: const Duration(milliseconds: 300),
@@ -68,7 +84,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             child: PokedexHeader.float(
               showLens: false,
               actions: [
-                HeaderTextKey(label: l10n.navegacionSkip, onPressed: _finish),
+                HeaderTextKey(label: l10n.navegacionSkip, onPressed: _skip),
               ],
             ),
           ),
@@ -84,6 +100,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                     child: _OnboardingPage(art: art, title: title, body: body),
                   ),
+                _TrainerPage(
+                  name: _name,
+                  character: _character,
+                  onCharacter: (c) => setState(() => _character = c),
+                  onSubmitted: _finish,
+                ),
               ],
             ),
           ),
@@ -101,7 +123,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               width: double.infinity,
               child: PokedexKey(
                 label: _last ? l10n.getStarted : l10n.baseContinue,
-                onPressed: _last ? _finish : _next,
+                // Sin un nombre válido la última tecla queda apagada.
+                onPressed: !_last
+                    ? _next
+                    : validTrainerName(_name.text) == null
+                    ? null
+                    : _finish,
               ),
             ),
           ),
@@ -154,6 +181,58 @@ class _OnboardingPage extends StatelessWidget {
         const SizedBox(height: Gaps.sibling),
         Text(body, textAlign: TextAlign.center, style: context.text.bodyLarge),
       ],
+    );
+  }
+}
+
+class _TrainerPage extends StatelessWidget {
+  const _TrainerPage({
+    required this.name,
+    required this.character,
+    required this.onCharacter,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController name;
+  final TrainerCharacter character;
+  final ValueChanged<TrainerCharacter> onCharacter;
+  final VoidCallback onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    // Con el teclado abierto o texto grande la página se desplaza en vez de desbordarse.
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: Gaps.screen),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.trainerPageTitle,
+                textAlign: TextAlign.center,
+                style: context.text.headlineMedium,
+              ),
+              const SizedBox(height: Gaps.sibling),
+              Text(
+                l10n.trainerPageBody,
+                textAlign: TextAlign.center,
+                style: context.text.bodyLarge,
+              ),
+              const SizedBox(height: Gaps.section),
+              TrainerForm(
+                name: name,
+                character: character,
+                onCharacter: onCharacter,
+                onSubmitted: onSubmitted,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

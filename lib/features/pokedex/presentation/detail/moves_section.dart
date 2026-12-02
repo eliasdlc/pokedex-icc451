@@ -11,8 +11,14 @@ import '../../domain/entities/pokemon_detail.dart';
 import '../../domain/entities/pokemon_summary.dart';
 import '../../../../shared/widgets/pokedex_key.dart';
 import '../catalog/catalog_controller.dart';
+import '../../../../app/di/providers.dart';
+import '../../../../core/media/media_cache.dart';
+import '../../../profile/domain/trainer_identity.dart';
+import '../../../profile/presentation/profile_providers.dart';
+import '../../../profile/presentation/trainer_sprites.dart';
 import 'detail_sections.dart';
 import 'pokemon_art.dart';
+import 'size_scale.dart';
 
 String methodLabel(AppLocalizations l10n, MoveLearnMethod m) => switch (m) {
   MoveLearnMethod.levelUp => l10n.methodLevelUp,
@@ -273,91 +279,122 @@ class MovesEmpty extends StatelessWidget {
   );
 }
 
-/// La escala se ajusta al más alto para que Onix o Wailord quepan.
-class SizeSection extends StatelessWidget {
+/// Escala real: la parte visible del entrenador mide 1.6 m y la del Pokémon su
+/// altura; un Joltik queda diminuto y un Wailord deja al entrenador pequeño.
+class SizeSection extends ConsumerWidget {
   const SizeSection({super.key, required this.detail});
   final PokemonDetail detail;
 
-  /// Estatura de la persona de referencia, en metros.
+  /// Estatura del entrenador de referencia, en metros.
   static const personMeters = 1.6;
   static const _areaHeight = 150.0;
   static const _drawHeight = 112.0;
+  static const _ground = _areaHeight - 12;
+
+  static const trainerKey = Key('size-trainer');
+  static const pokemonKey = Key('size-pokemon');
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final l10n = context.l10n;
     final meters = detail.heightMeters;
     if (meters == null) return const SizedBox.shrink();
     final s = detail.summary;
-    final pixelsPerMeter =
-        _drawHeight / (meters > personMeters ? meters : personMeters);
-    final personPx = personMeters * pixelsPerMeter;
-    // Mínimo de 28 para que un Pokémon diminuto siga siendo visible.
-    final pokemonPx = (meters * pixelsPerMeter).clamp(28.0, _drawHeight);
+    final character =
+        ref.watch(trainerProvider).value?.character ?? TrainerCharacter.red;
     final art = ArtSources(pokemonId: s.id, generationId: s.generationId);
-    const ground = _areaHeight - 12;
+    final url = art.urlFor(ArtMode.illustration)!;
+    // Se mide el mismo archivo que dibuja PokemonArt, o el que guardó la base.
+    final measured =
+        ref
+            .watch(mediaFileProvider((url: url, kind: MediaKind.art)))
+            .value
+            ?.path ??
+        s.artworkFile ??
+        s.spriteFile;
+    final pokemonBox = measured == null
+        ? wholeImage
+        : ref.watch(visibleBoxProvider(measured)).value ?? wholeImage;
+    final trainerBox = trainerVisibleFraction(character);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionTitle(l10n.detailSizeTitle),
         const SizedBox(height: Gaps.sibling),
-        SizedBox(
-          height: _areaHeight,
-          child: Stack(
-            children: [
-              for (final (m, px) in [
-                (personMeters, personPx),
-                (meters, pokemonPx),
-              ]) ...[
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: ground - px,
-                  child: CustomPaint(
-                    size: const Size(double.infinity, 1),
-                    painter: _GuidePainter(t.ln2),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  top: ground - px + 3,
-                  child: Text(
-                    '${formatMeasure(context, m)} m',
-                    style: context.text.labelMedium,
-                  ),
-                ),
-              ],
-              Positioned(
-                left: 0,
-                right: 0,
-                top: ground,
-                child: Divider(color: t.ln2, height: 1),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: _areaHeight - ground,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Icon(
-                      Icons.person_rounded,
-                      size: personPx * 1.15,
-                      color: t.mute,
+        LayoutBuilder(
+          builder: (context, box) {
+            final layout = layoutSizes(
+              trainerMeters: personMeters,
+              trainerBox: trainerBox,
+              pokemonMeters: meters,
+              pokemonBox: pokemonBox,
+              maxHeight: _drawHeight,
+              width: box.maxWidth,
+              ground: _ground,
+            );
+            final guides = [
+              (personMeters, Alignment.centerLeft),
+              (meters, Alignment.centerRight),
+            ];
+            return SizedBox(
+              height: _areaHeight,
+              child: Stack(
+                children: [
+                  for (final (m, side) in guides) ...[
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: _ground - m * layout.pixelsPerMeter,
+                      child: CustomPaint(
+                        size: const Size(double.infinity, 1),
+                        painter: _GuidePainter(t.ln2),
+                      ),
                     ),
-                    const SizedBox(width: 40),
-                    PokemonArt(
-                      url: art.urlFor(ArtMode.illustration)!,
-                      size: pokemonPx * 1.15,
-                      summary: s,
+                    // Cada cifra en su lado para que no se pisen; si la línea va
+                    // pegada al suelo, la cifra sube por encima de ella.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: m * layout.pixelsPerMeter < 20
+                          ? _ground - m * layout.pixelsPerMeter - 18
+                          : _ground - m * layout.pixelsPerMeter + 3,
+                      child: Align(
+                        alignment: side,
+                        child: Text(
+                          '${formatMeasure(context, m)} m',
+                          style: context.text.labelMedium,
+                        ),
+                      ),
                     ),
                   ],
-                ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: _ground,
+                    child: Divider(color: t.ln2, height: 1),
+                  ),
+                  Positioned.fromRect(
+                    key: trainerKey,
+                    rect: layout.trainer,
+                    child: TrainerSprite(
+                      character: character,
+                      size: layout.trainer.width,
+                    ),
+                  ),
+                  Positioned.fromRect(
+                    key: pokemonKey,
+                    rect: layout.pokemon,
+                    child: PokemonArt(
+                      url: url,
+                      size: layout.pokemon.width,
+                      summary: s,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
         const SizedBox(height: 4),
         Row(

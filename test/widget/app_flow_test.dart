@@ -56,6 +56,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
         await tester.pump(const Duration(milliseconds: 400));
       }
+      await tester.enterText(find.byType(TextField), 'Elías');
+      await tester.pump();
+      await tester.tap(find.text('Empezar'));
       await settle();
 
       // La cabecera dice el estado primero y después el conteo guardado.

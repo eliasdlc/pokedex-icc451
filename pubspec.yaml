@@ -67,6 +67,7 @@ flutter:
   assets:
     - assets/icons/
     - assets/battle/
+    - assets/trainers/
   fonts:
     - family: Poppins
       fonts:

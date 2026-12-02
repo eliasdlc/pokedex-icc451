@@ -5,6 +5,7 @@ import 'package:pokedex/core/error/failures.dart';
 import 'package:pokedex/features/pokedex/data/images/image_store.dart';
 import 'package:pokedex/features/pokedex/data/remote/dtos.dart';
 import 'package:pokedex/features/pokedex/data/remote/pokeapi_remote_data_source.dart';
+import 'package:pokedex/features/profile/domain/trainer_identity.dart';
 
 PokemonSummaryDto fakeSummary(
   int id, {
@@ -208,4 +209,17 @@ class FakeImages implements ImageStore {
     required String kind,
     required int pokemonId,
   }) async => '/fake/$kind/$pokemonId.png';
+}
+
+/// Entrenador en memoria, para pantallas que no levantan una base.
+class FakeTrainerRepository implements TrainerRepository {
+  FakeTrainerRepository([this.saved = const TrainerIdentity()]);
+
+  TrainerIdentity saved;
+
+  @override
+  Future<TrainerIdentity> read() async => saved;
+
+  @override
+  Future<void> save(TrainerIdentity identity) async => saved = identity;
 }

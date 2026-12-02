@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../shared/l10n_x.dart';
 import '../../../shared/widgets/pokedex_header.dart';
+import '../../../shared/widgets/pokedex_key.dart';
 import '../../games/presentation/games_providers.dart';
 import '../../settings/presentation/settings_screen.dart';
 import 'achievement_tile.dart';
 import 'profile_providers.dart';
 import 'trainer_card.dart';
+import 'trainer_form.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -41,7 +43,18 @@ class ProfileScreen extends ConsumerWidget {
           Gaps.navClearance,
         ),
         children: [
-          Center(child: TrainerCard(profile: profile)),
+          Center(
+            child: GestureDetector(
+              onTap: () => showTrainerSheet(context),
+              child: TrainerCard(profile: profile),
+            ),
+          ),
+          const SizedBox(height: Gaps.sibling),
+          PokedexKey(
+            label: l10n.trainerEdit,
+            kind: PokedexKeyKind.outline,
+            onPressed: () => showTrainerSheet(context),
+          ),
           const SizedBox(height: Gaps.section),
           Text(l10n.achievementsTitle, style: context.text.titleMedium),
           const SizedBox(height: Gaps.sibling),

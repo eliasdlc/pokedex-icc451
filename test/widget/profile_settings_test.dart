@@ -141,6 +141,43 @@ void main() {
     expect(find.text('Perfil'), findsOneWidget);
   });
 
+  _test('la Ficha edita nombre y personaje y los guarda en los ajustes', (
+    tester,
+  ) async {
+    Finder sprite(String name) => find.byWidgetPredicate(
+      (w) =>
+          w is Image &&
+          w.image is AssetImage &&
+          (w.image as AssetImage).assetName == 'assets/trainers/$name.png',
+    );
+    final db = await _pump(tester, const ProfileScreen());
+    expect(sprite('red'), findsOneWidget);
+
+    await tester.tap(find.text('Editar entrenador'));
+    await _settle(tester);
+    expect(find.text('Tu entrenador'), findsOneWidget);
+    final save = find.widgetWithText(PokedexKey, 'Guardar');
+    expect(tester.widget<PokedexKey>(save).onPressed, isNull);
+
+    await tester.enterText(find.byType(TextField), 'Elías');
+    await tester.tap(find.bySemanticsLabel('Maya'));
+    await tester.pump();
+    await tester.tap(save);
+    await _settle(tester);
+
+    expect(find.text('Tu entrenador'), findsNothing);
+    expect(find.text('ELÍAS'), findsOneWidget);
+    expect(sprite('dawn'), findsOneWidget);
+    final local = PokedexLocalDataSource(db);
+    final (name, character) = (await tester.runAsync(
+      () async => (
+        await local.readSetting('trainer_name'),
+        await local.readSetting('trainer_character'),
+      ),
+    ))!;
+    expect((name, character), ('Elías', 'dawn'));
+  });
+
   _test('el Perfil lista los logros y marca el conseguido', (tester) async {
     final db = await _pump(tester, const ProfileScreen());
     expect(find.text('Logros'), findsOneWidget);
