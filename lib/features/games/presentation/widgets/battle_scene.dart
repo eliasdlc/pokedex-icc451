@@ -39,11 +39,16 @@ class BattleScene extends StatelessWidget {
   /// cabecera, así que todo sube hasta dejar la caja del rival a 12 de su borde.
   static const dy = -91.0;
 
+  /// Alto fijo de la escena; en horizontal se escala completa a lo que haya.
+  static const height = _designHeight + dy;
+
+  /// Ancho del diseño: más angosta, las cajas de PS chocan con los sprites.
+  static const designWidth = 393.0;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final lang = context.languageCode;
-    const height = _designHeight + dy;
     final playerName = player.detail.summary.localizedName(lang);
     final rivalName = rival.detail.summary.localizedName(lang);
     final shownPlayerHp = playerHp ?? player.hp;

@@ -5,6 +5,7 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/utils/debouncer.dart';
 import '../../../shared/l10n_x.dart';
+import '../../../shared/layout/wide_layout.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../../shared/widgets/state_message.dart';
 import '../../pokedex/presentation/detail/detail_screen.dart';
@@ -25,6 +26,7 @@ class RegionScreen extends ConsumerStatefulWidget {
 
 class _RegionScreenState extends ConsumerState<RegionScreen> {
   final _debouncer = Debouncer(AppConfig.searchDebounce);
+  final _searchKey = GlobalKey();
   String _search = '';
 
   @override
@@ -45,78 +47,112 @@ class _RegionScreenState extends ConsumerState<RegionScreen> {
         search: _search,
       )),
     );
-    return Scaffold(
-      appBar: PokedexHeader(title: region.name),
-      body: CustomScrollView(
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.all(Gaps.screen),
-            sliver: SliverList.list(
-              children: [
-                RegionMapHeader(region: region),
-                const SizedBox(height: Gaps.sibling),
-                RegionCard(region: region, saved: saved),
-                const SizedBox(height: Gaps.sibling),
-                _Progress(region: region, saved: saved),
-                const SizedBox(height: Gaps.sibling),
-                _SearchField(
-                  onChanged: (text) => _debouncer.run(
-                    () => setState(() => _search = text.trim()),
-                  ),
-                ),
-                const SizedBox(height: Gaps.sibling),
-              ],
-            ),
-          ),
-          ...pokemon.when(
-            data: (list) => list.isEmpty
-                ? [
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: StateMessage(
-                        icon: Icons.search_off,
-                        title: _search.isEmpty
-                            ? l10n.perfilRegionEmptyTitle
-                            : l10n.emptyResultsTitle,
-                        body: _search.isEmpty
-                            ? l10n.perfilRegionEmptyBody
-                            : l10n.emptyResultsBody,
-                      ),
-                    ),
-                  ]
-                : [
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(
-                        Gaps.screen,
-                        0,
-                        Gaps.screen,
-                        Gaps.navClearance,
-                      ),
-                      sliver: SliverList.separated(
-                        itemCount: list.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: Gaps.sibling),
-                        itemBuilder: (context, i) => PokemonListCard(
-                          pokemon: list[i],
-                          onTap: () => DetailScreen.open(context, list[i].id),
-                        ),
-                      ),
-                    ),
-                  ],
-            loading: () => const [SliverToBoxAdapter(child: SizedBox())],
-            error: (e, _) => [
+    final wide = WideLayout.of(context);
+    final bottom = WideLayout.navClearance(context);
+    final info = [
+      RegionMapHeader(region: region),
+      const SizedBox(height: Gaps.sibling),
+      RegionCard(region: region, saved: saved),
+      const SizedBox(height: Gaps.sibling),
+      _Progress(region: region, saved: saved),
+    ];
+    final search = _SearchField(
+      // La llave conserva lo escrito cuando el campo cambia de columna al girar.
+      key: _searchKey,
+      onChanged: (text) =>
+          _debouncer.run(() => setState(() => _search = text.trim())),
+    );
+    final results = pokemon.when(
+      data: (list) => list.isEmpty
+          ? [
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: StateMessage(
-                  icon: Icons.error_outline,
-                  title: l10n.errorTitle,
-                  body: l10n.errorBody,
+                  icon: Icons.search_off,
+                  title: _search.isEmpty
+                      ? l10n.perfilRegionEmptyTitle
+                      : l10n.emptyResultsTitle,
+                  body: _search.isEmpty
+                      ? l10n.perfilRegionEmptyBody
+                      : l10n.emptyResultsBody,
+                ),
+              ),
+            ]
+          : [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  Gaps.screen,
+                  0,
+                  Gaps.screen,
+                  bottom,
+                ),
+                sliver: SliverList.separated(
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: Gaps.sibling),
+                  itemBuilder: (context, i) => PokemonListCard(
+                    pokemon: list[i],
+                    onTap: () => DetailScreen.open(context, list[i].id),
+                  ),
                 ),
               ),
             ],
+      loading: () => const [SliverToBoxAdapter(child: SizedBox())],
+      error: (e, _) => [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: StateMessage(
+            icon: Icons.error_outline,
+            title: l10n.errorTitle,
+            body: l10n.errorBody,
           ),
-        ],
+        ),
+      ],
+    );
+    final searchAndList = <Widget>[
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(
+          Gaps.screen,
+          wide ? Gaps.screen : 0,
+          Gaps.screen,
+          // En vertical suma el margen de pantalla que antes cerraba el bloque de arriba.
+          wide ? Gaps.sibling : Gaps.sibling + Gaps.screen,
+        ),
+        sliver: SliverToBoxAdapter(child: search),
       ),
+      ...results,
+    ];
+    return Scaffold(
+      appBar: PokedexHeader(title: region.name),
+      body: wide
+          // Horizontal: mapa y avance a la izquierda; buscador y lista al lado.
+          ? TwoPane(
+              startWidth: MediaQuery.sizeOf(context).width * 0.42,
+              start: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  WideLayout.start(context),
+                  Gaps.screen,
+                  Gaps.screen,
+                  bottom,
+                ),
+                children: info,
+              ),
+              end: CustomScrollView(slivers: searchAndList),
+            )
+          : CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Gaps.screen,
+                    Gaps.screen,
+                    Gaps.screen,
+                    Gaps.sibling,
+                  ),
+                  sliver: SliverList.list(children: info),
+                ),
+                ...searchAndList,
+              ],
+            ),
     );
   }
 }
@@ -167,7 +203,7 @@ class _Progress extends StatelessWidget {
 }
 
 class _SearchField extends StatelessWidget {
-  const _SearchField({required this.onChanged});
+  const _SearchField({super.key, required this.onChanged});
 
   final ValueChanged<String> onChanged;
 

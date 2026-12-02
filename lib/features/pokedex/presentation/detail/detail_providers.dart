@@ -24,6 +24,12 @@ final detailProvider = StreamProvider.autoDispose.family<PokemonDetail?, int>((
   return ref.watch(pokedexRepositoryProvider).watchDetail(id);
 });
 
+/// Solo la base: la rueda de la entrada pasa por muchos Pokémon y no pide red por cada uno.
+final localDetailProvider = StreamProvider.autoDispose
+    .family<PokemonDetail?, int>(
+      (ref, id) => ref.watch(pokedexRepositoryProvider).watchDetail(id),
+    );
+
 final cryPlayerProvider = Provider.autoDispose<CryPlayer>((ref) {
   final player = AudioplayersCryPlayer();
   ref.onDispose(player.dispose);

@@ -9,6 +9,7 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../core/audio/sound_effects.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../shared/l10n_x.dart';
+import '../../../shared/layout/wide_layout.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../../shared/widgets/pokeball_navbar.dart' show NavTab;
 import '../../pokedex/presentation/favorites/favorites_screen.dart';
@@ -52,6 +53,58 @@ class PlayScreen extends ConsumerWidget {
       }
     });
 
+    final trivia = GameCard(
+      typeSlug: 'water',
+      title: l10n.gamesTriviaCardTitle,
+      body: l10n.gamesTriviaCardBody,
+      art: TriviaCardArt(pokemon: picks.firstOrNull),
+      records: [
+        GameRecord(
+          Icons.emoji_events_outlined,
+          best == null ? l10n.playRecordNone : l10n.playRecordBest(best),
+        ),
+      ],
+      needNote: _need(l10n, TriviaEngine.minimumPool - showcase.saved),
+      reduceMotion: reduceMotion,
+      onTap: () {
+        playSfx(ref, Sfx.tap);
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const TriviaScreen()),
+        );
+      },
+    );
+    final battle = GameCard(
+      typeSlug: 'dark',
+      title: l10n.gamesBattleCardTitle,
+      body: l10n.battleCardBodyModes,
+      art: BattleCardArt(
+        left: picks.elementAtOrNull(1),
+        right: picks.elementAtOrNull(2) ?? picks.firstOrNull,
+      ),
+      records: [
+        GameRecord(
+          Icons.sports_kabaddi_outlined,
+          l10n.playRecordWins(battles?.won ?? 0),
+        ),
+        if ((battles?.leagueWins ?? 0) > 0)
+          GameRecord(
+            Icons.workspace_premium_outlined,
+            l10n.battleLeagueWins(battles!.leagueWins),
+          ),
+      ],
+      needNote: _need(l10n, BattleScreen.minimumPool - showcase.withDetail),
+      reduceMotion: reduceMotion,
+      onTap: () {
+        playSfx(ref, Sfx.tap);
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const BattleScreen()),
+        );
+      },
+    );
+    const cardGap = 14.0;
+
     return Scaffold(
       appBar: PokedexHeader(
         title: l10n.playTitle,
@@ -60,11 +113,11 @@ class PlayScreen extends ConsumerWidget {
             : l10n.battleStats(battles.won, battles.played),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
+          WideLayout.start(context),
           Gaps.screen,
-          Gaps.screen,
-          Gaps.screen,
-          Gaps.navClearance,
+          WideLayout.end(context),
+          WideLayout.navClearance(context),
         ),
         children: [
           // Sin total del catálogo (primer arranque sin red) no hay progreso que mostrar.
@@ -76,60 +129,21 @@ class PlayScreen extends ConsumerWidget {
             ),
             const SizedBox(height: Gaps.sibling),
           ],
-          GameCard(
-            typeSlug: 'water',
-            title: l10n.gamesTriviaCardTitle,
-            body: l10n.gamesTriviaCardBody,
-            art: TriviaCardArt(pokemon: picks.firstOrNull),
-            records: [
-              GameRecord(
-                Icons.emoji_events_outlined,
-                best == null ? l10n.playRecordNone : l10n.playRecordBest(best),
-              ),
-            ],
-            needNote: _need(l10n, TriviaEngine.minimumPool - showcase.saved),
-            reduceMotion: reduceMotion,
-            onTap: () {
-              playSfx(ref, Sfx.tap);
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(builder: (_) => const TriviaScreen()),
-              );
-            },
-          ),
-          const SizedBox(height: 14),
-          GameCard(
-            typeSlug: 'dark',
-            title: l10n.gamesBattleCardTitle,
-            body: l10n.battleCardBodyModes,
-            art: BattleCardArt(
-              left: picks.elementAtOrNull(1),
-              right: picks.elementAtOrNull(2) ?? picks.firstOrNull,
-            ),
-            records: [
-              GameRecord(
-                Icons.sports_kabaddi_outlined,
-                l10n.playRecordWins(battles?.won ?? 0),
-              ),
-              if ((battles?.leagueWins ?? 0) > 0)
-                GameRecord(
-                  Icons.workspace_premium_outlined,
-                  l10n.battleLeagueWins(battles!.leagueWins),
-                ),
-            ],
-            needNote: _need(
-              l10n,
-              BattleScreen.minimumPool - showcase.withDetail,
-            ),
-            reduceMotion: reduceMotion,
-            onTap: () {
-              playSfx(ref, Sfx.tap);
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(builder: (_) => const BattleScreen()),
-              );
-            },
-          ),
+          // En horizontal los dos juegos quedan lado a lado, sin desplazar.
+          if (WideLayout.of(context))
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: trivia),
+                const SizedBox(width: cardGap),
+                Expanded(child: battle),
+              ],
+            )
+          else ...[
+            trivia,
+            const SizedBox(height: cardGap),
+            battle,
+          ],
         ],
       ),
     );

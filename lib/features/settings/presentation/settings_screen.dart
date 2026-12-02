@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/di/providers.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../shared/l10n_x.dart';
+import '../../../shared/layout/wide_layout.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../pokedex/domain/entities/art_sources.dart';
 import 'choice_sheet.dart';
@@ -49,12 +50,13 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: PokedexHeader(title: l10n.settingsTitle),
+      // En horizontal las filas no se estiran: interruptor y texto quedan cerca.
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          Gaps.screen,
+        padding: EdgeInsets.fromLTRB(
+          WideLayout.side(context),
           0,
-          Gaps.screen,
-          Gaps.section,
+          WideLayout.side(context),
+          Gaps.section + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
           SettingsSection(l10n.perfilSectionPokedex),

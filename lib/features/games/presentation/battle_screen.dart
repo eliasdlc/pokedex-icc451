@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/audio/sound_effects.dart';
 import '../../../shared/l10n_x.dart';
+import '../../../shared/layout/wide_layout.dart';
 import '../../../shared/widgets/choice_pill.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../../shared/widgets/state_message.dart';
@@ -90,11 +91,13 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
   Widget _content(BuildContext context, List<TeamMember> team, BattleStats? s) {
     final l10n = context.l10n;
     final teamCount = ref.watch(teamProvider).value?.length ?? 0;
+    // En horizontal la lista se centra con ancho de lectura.
+    final side = WideLayout.side(context);
     return ListView(
       padding: EdgeInsets.fromLTRB(
+        side,
         Gaps.screen,
-        Gaps.screen,
-        Gaps.screen,
+        side,
         MediaQuery.paddingOf(context).bottom + Gaps.section,
       ),
       children: [

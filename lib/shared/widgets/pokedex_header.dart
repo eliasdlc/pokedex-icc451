@@ -4,11 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/di/providers.dart';
+import '../../app/home_tab.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/shell_tokens.dart';
 import '../../core/connectivity/connectivity_state.dart';
 import '../l10n_x.dart';
+import '../layout/wide_layout.dart';
 import 'connection_sheet.dart';
+import 'pokeball_navbar.dart';
 
 /// `PokedexHeader.float` deja solo el lente, las luces y las teclas sobre el contenido.
 /// El lente es el botón Atrás cuando la ruta puede volver; las luces son el estado de conexión.
@@ -19,6 +22,7 @@ class PokedexHeader extends ConsumerWidget implements PreferredSizeWidget {
     this.detail,
     this.actions = const [],
     this.onBack,
+    this.navigation = true,
   }) : showLens = true;
 
   const PokedexHeader.float({
@@ -27,7 +31,8 @@ class PokedexHeader extends ConsumerWidget implements PreferredSizeWidget {
     this.onBack,
     this.showLens = true,
   }) : title = null,
-       detail = null;
+       detail = null,
+       navigation = false;
 
   /// Línea 1 de la pantalla LCD.
   final String? title;
@@ -40,6 +45,9 @@ class PokedexHeader extends ConsumerWidget implements PreferredSizeWidget {
   /// En false no hay lente ni luces: la primera página de la bienvenida.
   final bool showLens;
 
+  /// Acostado, las cinco secciones van como teclas a la derecha; la bienvenida no las lleva.
+  final bool navigation;
+
   /// Alto bajo la barra de estado.
   static const height = 61.0;
 
@@ -48,7 +56,8 @@ class PokedexHeader extends ConsumerWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final top = MediaQuery.paddingOf(context).top;
+    final pad = MediaQuery.paddingOf(context);
+    final top = pad.top;
     final full = title != null;
     final back =
         onBack ??
@@ -61,11 +70,14 @@ class PokedexHeader extends ConsumerWidget implements PreferredSizeWidget {
           children: [
             if (full)
               Positioned.fill(
-                child: CustomPaint(painter: _PlatePainter(context.shell, top)),
+                child: CustomPaint(
+                  painter: _PlatePainter(context.shell, top, pad.left),
+                ),
               ),
+            // Acostado, la cámara queda a un lado: el lente no se mete debajo.
             Positioned(
-              left: 12,
-              right: 9,
+              left: 12 + pad.left,
+              right: 9 + pad.right,
               top: top + 4,
               height: 48,
               child: Row(
@@ -76,6 +88,12 @@ class PokedexHeader extends ConsumerWidget implements PreferredSizeWidget {
                   ],
                   if (full) const SizedBox(width: 3) else const Spacer(),
                   ...actions,
+                  if (full && navigation && WideLayout.of(context)) ...[
+                    // Una ranura separa las teclas de la pantalla de las secciones:
+                    // el favorito de la ficha no se confunde con la tecla Favoritos.
+                    if (actions.isNotEmpty) const _Groove(),
+                    const HeaderNavKeys(),
+                  ],
                 ],
               ),
             ),
@@ -326,9 +344,22 @@ class _Lcd extends StatelessWidget {
   }
 }
 
-enum HeaderIcon { settings, cry, favorite }
+enum HeaderIcon { settings, cry, favorite, up, down, left, right }
 
-/// Tecla cuadrada de la cabecera con un icono de píxeles; mide 42 y su área táctil 48.
+/// La forma de toda tecla de la carcasa. De pie es cuadrada como el píxel;
+/// acostada se redondea y el canto interior sigue la curva (radio menos borde).
+abstract final class KeyShape {
+  static const height = 42.0;
+  static const border = 3.0;
+  static const shade = 6.0;
+  static const radius = 8.0;
+
+  static double radiusOf(BuildContext context) =>
+      WideLayout.of(context) ? radius : 0;
+}
+
+/// Tecla de la cabecera con un icono de píxeles; mide 42 y su área táctil 48.
+/// Las mismas teclas flotan sobre las escenas horizontales.
 class HeaderKey extends StatelessWidget {
   const HeaderKey({
     super.key,
@@ -349,29 +380,43 @@ class HeaderKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final shell = context.shell;
+    // Las flechas van centradas sobre el canto; los iconos de siempre, donde los puso Figma.
     final (rows, origin) = switch (icon) {
       HeaderIcon.settings => (_gearRows, const Offset(9, 6)),
       HeaderIcon.cry => (_speakerRows, const Offset(9, 8)),
       HeaderIcon.favorite => (_heartRows, const Offset(10, 8)),
+      HeaderIcon.up => (_upRows, null),
+      HeaderIcon.down => (_downRows, null),
+      HeaderIcon.left => (_leftRows, null),
+      HeaderIcon.right => (_rightRows, null),
     };
+    final sprite = _Sprite(
+      rows: rows,
+      cell: 2,
+      colors: {
+        'T': shell.teclaTinta,
+        'F': active ? t.danger : shell.tecla,
+        'W': active ? Colors.white : shell.tecla,
+      },
+    );
     return _KeyTarget(
       tooltip: tooltip,
       selected: icon == HeaderIcon.favorite ? active : null,
       onPressed: onPressed,
       child: _KeyCap(
         width: 42,
-        child: Padding(
-          padding: EdgeInsets.only(left: origin.dx - 3, top: origin.dy - 3),
-          child: _Sprite(
-            rows: rows,
-            cell: 2,
-            colors: {
-              'T': shell.teclaTinta,
-              'F': active ? t.danger : shell.tecla,
-              'W': active ? Colors.white : shell.tecla,
-            },
-          ),
-        ),
+        child: origin == null
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: KeyShape.shade),
+                child: Center(child: sprite),
+              )
+            : Padding(
+                padding: EdgeInsets.only(
+                  left: origin.dx - 3,
+                  top: origin.dy - 3,
+                ),
+                child: sprite,
+              ),
       ),
     );
   }
@@ -383,10 +428,14 @@ class HeaderTextKey extends StatelessWidget {
     super.key,
     required this.label,
     required this.onPressed,
+    this.lit = false,
   });
 
   final String label;
   final VoidCallback onPressed;
+
+  /// Encendida en azul mientras lo que abre sigue abierto, como Buscar.
+  final bool lit;
 
   @override
   Widget build(BuildContext context) {
@@ -394,10 +443,12 @@ class HeaderTextKey extends StatelessWidget {
     return _KeyTarget(
       tooltip: null,
       label: label,
+      selected: lit ? true : null,
       onPressed: onPressed,
       child: _KeyCap(
+        lit: lit,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(9, 0, 9, 6),
+          padding: const EdgeInsets.fromLTRB(9, 0, 9, KeyShape.shade),
           child: Center(
             widthFactor: 1,
             child: Text(
@@ -406,7 +457,7 @@ class HeaderTextKey extends StatelessWidget {
                 fontFamily: 'Tiny5',
                 fontSize: 13,
                 height: 15 / 13,
-                color: shell.teclaTinta,
+                color: lit ? Colors.white : shell.teclaTinta,
               ),
             ),
           ),
@@ -430,6 +481,8 @@ class HeaderLanguageKeys extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shell = context.shell;
+    // El par redondea solo sus extremos: juntas se leen como una tecla partida.
+    final r = Radius.circular(KeyShape.radiusOf(context));
     Widget key(String text, bool isEnglish) {
       final on = english == isEnglish;
       return Semantics(
@@ -451,6 +504,9 @@ class HeaderLanguageKeys extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: on ? shell.teclaActiva : shell.tecla,
                   border: Border.all(color: shell.trazo, width: 3),
+                  borderRadius: isEnglish
+                      ? BorderRadius.horizontal(right: r)
+                      : BorderRadius.horizontal(left: r),
                 ),
                 child: Text(
                   text,
@@ -523,33 +579,128 @@ class _KeyTarget extends StatelessWidget {
 }
 
 class _KeyCap extends StatelessWidget {
-  const _KeyCap({required this.child, this.width});
+  const _KeyCap({required this.child, this.width, this.lit = false});
 
   final Widget child;
   final double? width;
+  final bool lit;
 
   @override
   Widget build(BuildContext context) {
     final shell = context.shell;
+    final radius = KeyShape.radiusOf(context);
+    final shade = Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: KeyShape.shade,
+      child: ColoredBox(
+        color: lit ? shell.trazo.withValues(alpha: 0.35) : shell.teclaSombra,
+      ),
+    );
     return Container(
       width: width,
-      height: 42,
+      height: KeyShape.height,
       decoration: BoxDecoration(
-        color: shell.tecla,
-        border: Border.all(color: shell.trazo, width: 3),
+        color: lit ? shell.teclaActiva : shell.tecla,
+        border: Border.all(color: shell.trazo, width: KeyShape.border),
+        borderRadius: radius == 0 ? null : BorderRadius.circular(radius),
       ),
       child: Stack(
         children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 6,
-            child: ColoredBox(color: shell.teclaSombra),
-          ),
+          if (radius == 0)
+            shade
+          else
+            Positioned.fill(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(radius - KeyShape.border),
+                child: Stack(children: [shade]),
+              ),
+            ),
           Align(alignment: Alignment.topLeft, child: child),
         ],
       ),
+    );
+  }
+}
+
+class _Groove extends StatelessWidget {
+  const _Groove();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 7),
+    child: Container(
+      width: 3,
+      height: 30,
+      decoration: BoxDecoration(
+        color: context.shell.rojoSombra,
+        borderRadius: BorderRadius.circular(Radii.pill),
+      ),
+    ),
+  );
+}
+
+/// Las cinco secciones de la app como teclas de la cabecera horizontal. Desde
+/// una pantalla apilada se vuelve al inicio y se abre la sección.
+class HeaderNavKeys extends ConsumerWidget {
+  const HeaderNavKeys({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shell = context.shell;
+    final current = NavTab.values[ref.watch(homeTabProvider)];
+    void open(NavTab tab) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      ref.read(homeTabProvider.notifier).show(tab.index);
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final tab in NavTab.values)
+          _KeyTarget(
+            tooltip: navLabel(context, tab),
+            selected: tab == current,
+            onPressed: () => open(tab),
+            child: _KeyCap(
+              width: 42,
+              child: SizedBox(
+                width: 36,
+                height: 36,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: KeyShape.shade),
+                      child: NavGlyph(
+                        tab,
+                        selected: tab == current,
+                        // A medio camino entre la tinta y la tapa: se lee sin competir.
+                        mute: Color.lerp(shell.teclaTinta, shell.tecla, 0.42)!,
+                        ink: shell.teclaTinta,
+                        size: 24,
+                      ),
+                    ),
+                    // La luz del navbar vertical, sobre el canto de la tecla.
+                    if (tab == current)
+                      Positioned(
+                        bottom: 0.5,
+                        child: Container(
+                          width: 5,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: shell.rojo,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -595,20 +746,21 @@ class _SpritePainter extends CustomPainter {
 }
 
 /// La placa roja con su escalón en diagonal; las medidas son las de Figma con la
-/// barra de estado de 47, y `dy` las corre al alto real de cada teléfono.
+/// barra de estado de 47, `dy` las corre al alto real y `dx` al margen de la cámara.
 class _PlatePainter extends CustomPainter {
-  _PlatePainter(this.shell, double top) : dy = top - 47;
+  _PlatePainter(this.shell, double top, this.dx) : dy = top - 47;
 
   final ShellTokens shell;
   final double dy;
+  final double dx;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
+    final w = size.width - dx;
     final paint = Paint();
     void rect(Color color, double x, double y, double width, double height) {
       paint.color = color;
-      canvas.drawRect(Rect.fromLTWH(x, y + dy, width, height), paint);
+      canvas.drawRect(Rect.fromLTWH(x + dx, y + dy, width, height), paint);
     }
 
     paint.color = shell.rojo;
@@ -630,11 +782,12 @@ class _PlatePainter extends CustomPainter {
     for (var i = 0; i < 9; i++) {
       rect(shell.trazo, 105.0 - 3 * i, 51.0 + 6 * i, 6, i == 8 ? 3 : 6);
     }
-    rect(shell.rojoSombra, 0, 105, w, 3);
+    rect(shell.rojoSombra, -dx, 105, size.width, 3);
   }
 
   @override
-  bool shouldRepaint(_PlatePainter old) => old.shell != shell || old.dy != dy;
+  bool shouldRepaint(_PlatePainter old) =>
+      old.shell != shell || old.dy != dy || old.dx != dx;
 }
 
 const _lensRows = [
@@ -711,4 +864,44 @@ const _heartRows = [
   '...TFFFT...',
   '....TFT....',
   '.....T.....',
+];
+
+const _upRows = [
+  '....T....',
+  '...TTT...',
+  '..TTTTT..',
+  '.TTTTTTT.',
+  'TTTTTTTTT',
+];
+
+const _downRows = [
+  'TTTTTTTTT',
+  '.TTTTTTT.',
+  '..TTTTT..',
+  '...TTT...',
+  '....T....',
+];
+
+const _leftRows = [
+  '....T',
+  '...TT',
+  '..TTT',
+  '.TTTT',
+  'TTTTT',
+  '.TTTT',
+  '..TTT',
+  '...TT',
+  '....T',
+];
+
+const _rightRows = [
+  'T....',
+  'TT...',
+  'TTT..',
+  'TTTT.',
+  'TTTTT',
+  'TTTT.',
+  'TTT..',
+  'TT...',
+  'T....',
 ];

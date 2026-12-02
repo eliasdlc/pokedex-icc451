@@ -5,6 +5,7 @@ import '../features/profile/domain/trainer_identity.dart';
 import '../features/profile/presentation/profile_providers.dart';
 import '../features/profile/presentation/trainer_form.dart';
 import '../shared/l10n_x.dart';
+import '../shared/layout/wide_layout.dart';
 import '../shared/widgets/pixel_icon.dart';
 import '../shared/widgets/pokedex_header.dart';
 import '../shared/widgets/pokedex_key.dart';
@@ -72,71 +73,106 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         l10n.navegacionOnb3Body,
       ),
     ];
+    final wide = WideLayout.of(context);
+    final key = PokedexKey(
+      label: _last ? l10n.getStarted : l10n.baseContinue,
+      // Sin un nombre válido la última tecla queda apagada.
+      onPressed: !_last
+          ? _next
+          : validTrainerName(_name.text) == null
+          ? null
+          : _finish,
+    );
+    // "Saltar" conserva su sitio, invisible, en la última página.
+    Widget skip(Widget child) => Visibility(
+      visible: !_last,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: child,
+    );
+    final skipKey = HeaderTextKey(label: l10n.navegacionSkip, onPressed: _skip);
     return Scaffold(
       body: Column(
         children: [
-          // "Saltar" conserva su sitio, invisible, en la última página.
-          Visibility(
-            visible: !_last,
-            maintainSize: true,
-            maintainAnimation: true,
-            maintainState: true,
-            child: PokedexHeader.float(
-              showLens: false,
-              actions: [
-                HeaderTextKey(label: l10n.navegacionSkip, onPressed: _skip),
-              ],
-            ),
-          ),
+          if (!wide)
+            skip(PokedexHeader.float(showLens: false, actions: [skipKey])),
           Expanded(
-            child: PageView(
-              controller: _pages,
-              onPageChanged: (i) => setState(() => _page = i),
-              children: [
-                for (final (art, title, body) in slides)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Gaps.screen,
+            child: SafeArea(
+              // Acostado "Saltar" baja a la fila de la tecla y la página gana ese alto.
+              top: wide,
+              bottom: false,
+              child: PageView(
+                controller: _pages,
+                onPageChanged: (i) => setState(() => _page = i),
+                children: [
+                  for (final (art, title, body) in slides)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Gaps.screen,
+                      ),
+                      child: _OnboardingPage(
+                        art: art,
+                        title: title,
+                        body: body,
+                      ),
                     ),
-                    child: _OnboardingPage(art: art, title: title, body: body),
+                  _TrainerPage(
+                    name: _name,
+                    character: _character,
+                    onCharacter: (c) => setState(() => _character = c),
+                    onSubmitted: _finish,
                   ),
-                _TrainerPage(
-                  name: _name,
-                  character: _character,
-                  onCharacter: (c) => setState(() => _character = c),
-                  onSubmitted: _finish,
-                ),
-              ],
-            ),
-          ),
-          _PageDots(current: _page, count: _pageCount),
-          const SizedBox(height: Gaps.section),
-          SafeArea(
-            top: false,
-            minimum: const EdgeInsets.fromLTRB(
-              Gaps.screen,
-              0,
-              Gaps.screen,
-              Gaps.section,
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              child: PokedexKey(
-                label: _last ? l10n.getStarted : l10n.baseContinue,
-                // Sin un nombre válido la última tecla queda apagada.
-                onPressed: !_last
-                    ? _next
-                    : validTrainerName(_name.text) == null
-                    ? null
-                    : _finish,
+                ],
               ),
             ),
           ),
+          if (wide)
+            // Horizontal: los puntos y la tecla comparten fila para dejarle el
+            // alto a la página.
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(
+                Gaps.screen,
+                Gaps.sibling,
+                Gaps.screen,
+                Gaps.sibling,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _PageDots(current: _page, count: _pageCount),
+                    ),
+                  ),
+                  skip(skipKey),
+                  const SizedBox(width: Gaps.sibling),
+                  SizedBox(width: _wideKeyWidth, child: key),
+                ],
+              ),
+            )
+          else ...[
+            _PageDots(current: _page, count: _pageCount),
+            const SizedBox(height: Gaps.section),
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(
+                Gaps.screen,
+                0,
+                Gaps.screen,
+                Gaps.section,
+              ),
+              child: SizedBox(width: double.infinity, child: key),
+            ),
+          ],
         ],
       ),
     );
   }
 }
+
+const _wideKeyWidth = 280.0;
 
 class _OnboardingPage extends StatelessWidget {
   const _OnboardingPage({
@@ -152,35 +188,65 @@ class _OnboardingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        SizedBox(
-          height: 200,
-          child: Stack(
-            alignment: Alignment.bottomCenter,
+    final stage = SizedBox(
+      width: 240,
+      height: 200,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          Container(
+            width: 240,
+            height: 36,
+            decoration: BoxDecoration(
+              color: t.sf2,
+              borderRadius: BorderRadius.circular(Radii.pill),
+            ),
+          ),
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: art),
+        ],
+      ),
+    );
+    final texts = [
+      Text(
+        title,
+        textAlign: TextAlign.center,
+        style: context.text.headlineMedium,
+      ),
+      const SizedBox(height: Gaps.sibling),
+      Text(body, textAlign: TextAlign.center, style: context.text.bodyLarge),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (!WideLayout.fits(box)) {
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 240,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: t.sf2,
-                  borderRadius: BorderRadius.circular(Radii.pill),
+              stage,
+              const SizedBox(height: Gaps.section),
+              ...texts,
+            ],
+          );
+        }
+        // Horizontal: el dibujo a la izquierda, encogido si no cabe, y el texto al lado.
+        return Row(
+          children: [
+            Expanded(
+              child: FittedBox(fit: BoxFit.scaleDown, child: stage),
+            ),
+            const SizedBox(width: Gaps.section),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: texts,
+                  ),
                 ),
               ),
-              Padding(padding: const EdgeInsets.only(bottom: 12), child: art),
-            ],
-          ),
-        ),
-        const SizedBox(height: Gaps.section),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: context.text.headlineMedium,
-        ),
-        const SizedBox(height: Gaps.sibling),
-        Text(body, textAlign: TextAlign.center, style: context.text.bodyLarge),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -201,38 +267,50 @@ class _TrainerPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final texts = [
+      Text(
+        l10n.trainerPageTitle,
+        textAlign: TextAlign.center,
+        style: context.text.headlineMedium,
+      ),
+      const SizedBox(height: Gaps.sibling),
+      Text(
+        l10n.trainerPageBody,
+        textAlign: TextAlign.center,
+        style: context.text.bodyLarge,
+      ),
+    ];
+    final form = TrainerForm(
+      name: name,
+      character: character,
+      onCharacter: onCharacter,
+      onSubmitted: onSubmitted,
+    );
     // Con el teclado abierto o texto grande la página se desplaza en vez de desbordarse.
     return LayoutBuilder(
-      builder: (context, box) => SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: Gaps.screen),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.trainerPageTitle,
-                textAlign: TextAlign.center,
-                style: context.text.headlineMedium,
-              ),
-              const SizedBox(height: Gaps.sibling),
-              Text(
-                l10n.trainerPageBody,
-                textAlign: TextAlign.center,
-                style: context.text.bodyLarge,
-              ),
-              const SizedBox(height: Gaps.section),
-              TrainerForm(
-                name: name,
-                character: character,
-                onCharacter: onCharacter,
-                onSubmitted: onSubmitted,
-              ),
-            ],
+      builder: (context, box) {
+        Widget scroll(List<Widget> children) => SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: Gaps.screen),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
           ),
-        ),
-      ),
+        );
+        if (!WideLayout.fits(box)) {
+          return scroll([...texts, const SizedBox(height: Gaps.section), form]);
+        }
+        // Horizontal: la invitación a la izquierda y el formulario a la derecha.
+        return Row(
+          children: [
+            Expanded(child: scroll(texts)),
+            Expanded(child: scroll([form])),
+          ],
+        );
+      },
     );
   }
 }
@@ -250,7 +328,7 @@ class _PageDots extends StatelessWidget {
       label: context.l10n.navegacionOnbPage(current + 1, count),
       excludeSemantics: true,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < count; i++)
             AnimatedContainer(

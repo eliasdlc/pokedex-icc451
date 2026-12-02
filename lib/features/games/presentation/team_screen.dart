@@ -7,6 +7,7 @@ import '../../../app/di/providers.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/audio/sound_effects.dart';
 import '../../../shared/l10n_x.dart';
+import '../../../shared/layout/wide_layout.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../../shared/widgets/pokedex_key.dart';
 import '../../../shared/widgets/type_chip.dart';
@@ -40,11 +41,12 @@ class TeamScreen extends ConsumerWidget {
         title: l10n.teamTitle,
         detail: l10n.battleMyTeamCount(team.length),
       ),
+      // En horizontal la lista se centra con ancho de lectura.
       body: ListView(
         padding: EdgeInsets.fromLTRB(
+          WideLayout.side(context),
           Gaps.screen,
-          Gaps.screen,
-          Gaps.screen,
+          WideLayout.side(context),
           MediaQuery.paddingOf(context).bottom + Gaps.section,
         ),
         children: [

@@ -671,5 +671,19 @@
       }
     }
   },
-  "teamInTeam": "Already in your team"
+  "teamInTeam": "Already in your team",
+  "entryNumber": "Entry No. {number}",
+  "entryPrevious": "Previous",
+  "entryNext": "Next",
+  "entrySearch": "Search",
+  "entryDetail": "Details",
+  "evolutionChainOpen": "See the whole chain",
+  "evolutionChainOf": "{name}'s evolutions",
+  "evolutionChainStep": "{from} evolves into {to}: {how}.",
+  "evolutionChainFirst": "{name} is the first stage of its chain.",
+  "evolutionStagePrevious": "Previous stage",
+  "evolutionStageNext": "Next stage",
+  "battleYourTeam": "Your team",
+  "battleRivalUnseen": "Rival Pokémon you have not seen yet",
+  "battleRivalTeam": "{name}'s team"
 }

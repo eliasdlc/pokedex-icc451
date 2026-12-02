@@ -10,6 +10,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../app/theme/type_palette.dart';
 import '../../../../core/media/media_cache.dart';
 import '../../../../shared/l10n_x.dart';
+import '../../../../shared/layout/wide_layout.dart';
 import '../../../../shared/widgets/pokedex_header.dart';
 import '../../../../shared/widgets/pokedex_key.dart';
 import '../../../../shared/widgets/state_message.dart';
@@ -24,6 +25,7 @@ import 'detail_hero.dart';
 import 'detail_providers.dart';
 import 'detail_sections.dart';
 import 'detail_tabs.dart';
+import 'evolution_chain_screen.dart';
 import 'evolution_section.dart';
 import 'moves_section.dart';
 import 'share_card.dart';
@@ -222,6 +224,44 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         ? variety.formName(lang)
         : null;
 
+    if (WideLayout.of(context)) {
+      return _landscape(
+        context,
+        d,
+        hue: hue,
+        banners: banners,
+        tabs: tabs,
+        hero: DetailHero(
+          pokemon: s,
+          number: number,
+          selection: selection,
+          available: {
+            for (final m in ArtMode.values)
+              if (sources.has(m)) m,
+          },
+          onArtSelected: _selectArt,
+          isFavorite: s.isFavorite,
+          onFavorite: _toggleFavorite,
+          onBack: () => Navigator.maybePop(context),
+          onCry: onCry,
+          playIntro: first,
+          tabs: tabs,
+          formName: formName,
+          side: true,
+          badges: [
+            if (d.isLegendary) DetailBadge(l10n.legendary),
+            if (d.isMythical) DetailBadge(l10n.mythical),
+          ],
+        ),
+        keys: detailKeys(
+          l10n,
+          isFavorite: s.isFavorite,
+          onFavorite: _toggleFavorite,
+          onCry: onCry,
+        ),
+      );
+    }
+
     final Widget header;
     if (_tab == DetailTab.about) {
       header = DetailHero(
@@ -274,14 +314,77 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     );
   }
 
+  /// Acostada: la placa con el nombre arriba, el Pokémon fijo a la izquierda y
+  /// las pestañas a la derecha, que se desplazan solas.
+  Widget _landscape(
+    BuildContext context,
+    PokemonDetail d, {
+    required Color hue,
+    required List<Widget> banners,
+    required Widget tabs,
+    required Widget hero,
+    required List<Widget> keys,
+  }) {
+    final s = d.summary;
+    final pad = MediaQuery.paddingOf(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final heroWidth = pad.left + (width * 0.34).clamp(240.0, 320.0);
+    final paneWidth = width - heroWidth;
+    return Column(
+      children: [
+        PokedexHeader(
+          title: s.localizedName(context.languageCode),
+          detail: d.nationalNumber.replaceFirst('#', 'Nº '),
+          actions: keys,
+        ),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(width: heroWidth, child: hero),
+              Expanded(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        Gaps.screen,
+                        Gaps.sibling,
+                        Gaps.screen + pad.right,
+                        4,
+                      ),
+                      child: tabs,
+                    ),
+                    Expanded(
+                      child: CustomScrollView(
+                        slivers: _tabContent(
+                          context,
+                          d,
+                          hue,
+                          banners,
+                          width: paneWidth,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   List<Widget> _tabContent(
     BuildContext context,
     PokemonDetail d,
     Color hue,
-    List<Widget> banners,
-  ) {
-    final width = MediaQuery.sizeOf(context).width;
-    final side = math.max(Gaps.screen, (width - 600) / 2);
+    List<Widget> banners, {
+    double? width,
+  }) {
+    final wide = width != null;
+    final paneWidth = width ?? MediaQuery.sizeOf(context).width;
+    final side = math.max(Gaps.screen, (paneWidth - 600) / 2);
     final bottom = MediaQuery.paddingOf(context).bottom + 32;
     EdgeInsets padding(double top) =>
         EdgeInsets.fromLTRB(side, top, side, bottom);
@@ -338,6 +441,13 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                     currentId: d.speciesId ?? s.id,
                     hue: hue,
                     onOpen: (id) => DetailScreen.open(context, id),
+                  ),
+                // Acostada, la cadena también se ve a lo ancho sobre el hábitat.
+                if (wide && d.isComplete && !(d.evolution?.isLeaf ?? true))
+                  PokedexKey(
+                    label: context.l10n.evolutionChainOpen,
+                    kind: PokedexKeyKind.outline,
+                    onPressed: () => EvolutionChainScreen.open(context, s.id),
                   ),
                 FormsSection(
                   varieties: d.varieties,

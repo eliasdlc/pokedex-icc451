@@ -1176,5 +1176,60 @@
       }
     }
   },
-  "teamInTeam": "Ya está en tu equipo"
+  "teamInTeam": "Ya está en tu equipo",
+  "entryNumber": "Entrada Nº {number}",
+  "@entryNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "entryPrevious": "Anterior",
+  "entryNext": "Siguiente",
+  "entrySearch": "Buscar",
+  "entryDetail": "Ficha",
+  "evolutionChainOpen": "Ver la cadena a lo ancho",
+  "evolutionChainOf": "Evoluciones de {name}",
+  "@evolutionChainOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "evolutionChainStep": "{from} evoluciona a {to}: {how}.",
+  "@evolutionChainStep": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "how": {
+        "type": "String"
+      }
+    }
+  },
+  "evolutionChainFirst": "{name} es la primera etapa de su cadena.",
+  "@evolutionChainFirst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "evolutionStagePrevious": "Etapa anterior",
+  "evolutionStageNext": "Etapa siguiente",
+  "battleYourTeam": "Tu equipo",
+  "battleRivalUnseen": "Pokémon del rival que aún no has visto",
+  "battleRivalTeam": "Equipo de {name}",
+  "@battleRivalTeam": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

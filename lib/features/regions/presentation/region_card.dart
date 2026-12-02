@@ -77,18 +77,27 @@ class RegionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Positioned(
-                  right: 21,
-                  top: 18,
-                  child: Row(
-                    children: [
-                      for (final id in region.starterIds)
-                        StarterSprite(
-                          pokemonId: id,
-                          generationId: region.generationId,
+                // En el panel angosto de la región acostada los iniciales
+                // pisarían el nombre; el mapa de arriba ya la identifica.
+                LayoutBuilder(
+                  builder: (context, box) => box.maxWidth < 340
+                      ? const SizedBox.shrink()
+                      : Align(
+                          alignment: Alignment.topRight,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 18, right: 21),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final id in region.starterIds)
+                                  StarterSprite(
+                                    pokemonId: id,
+                                    generationId: region.generationId,
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
-                    ],
-                  ),
                 ),
               ],
             ),

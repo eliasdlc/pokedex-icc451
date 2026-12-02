@@ -8,7 +8,9 @@ import '../../../app/home_tab.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/audio/sound_effects.dart';
 import '../../../shared/l10n_x.dart';
+import '../../../shared/layout/wide_layout.dart';
 import '../../../shared/widgets/game_dialog_box.dart';
+import '../../../shared/widgets/habitat_backdrop.dart';
 import '../../../shared/widgets/pokedex_header.dart';
 import '../../pokedex/domain/entities/pokemon_summary.dart';
 import '../domain/achievements.dart';
@@ -211,9 +213,11 @@ class _TriviaScreenState extends ConsumerState<TriviaScreen> {
   @override
   Widget build(BuildContext context) {
     final title = context.l10n.gamesTriviaCardTitle;
+    final wide = WideLayout.of(context);
     return Scaffold(
       appBar: switch (_phase) {
-        _Phase.finished => null,
+        // Acostada el resultado conserva la cabecera con sus secciones.
+        _Phase.finished => wide ? PokedexHeader(title: title) : null,
         _Phase.unavailable || _Phase.loading => PokedexHeader(title: title),
         _ => PokedexHeader(title: title, actions: const [LanguageToggle()]),
       },
@@ -221,7 +225,8 @@ class _TriviaScreenState extends ConsumerState<TriviaScreen> {
         _Phase.finished => _finished(context),
         _Phase.unavailable => SafeArea(child: _unavailable(context)),
         _Phase.loading => const SafeArea(child: _LoadingSkeleton()),
-        _ => SafeArea(child: _question(context)),
+        // Acostada el prado llega hasta la cámara y el borde; el relleno va adentro.
+        _ => SafeArea(left: !wide, bottom: !wide, child: _question(context)),
       },
     );
   }
@@ -260,78 +265,150 @@ class _TriviaScreenState extends ConsumerState<TriviaScreen> {
         ? TriviaOptionState.wrong
         : TriviaOptionState.dimmed;
     final reduceMotion = shouldReduceMotion(context, ref);
-    return Column(
+    final stats = Row(
       children: [
+        TriviaStatPill(
+          icon: Icons.timer_outlined,
+          text: '0:${seconds.toString().padLeft(2, '0')}',
+          semanticLabel: l10n.gamesTriviaTime(seconds),
+        ),
+        const SizedBox(width: 8),
+        TriviaStatPill(
+          icon: Icons.bolt,
+          text: l10n.gamesTriviaPoints(_score),
+          iconColor: context.tokens.acTexto,
+        ),
+        const SizedBox(width: 8),
+        // En la columna angosta del modo horizontal el contador baja de línea.
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(Gaps.screen),
-            children: [
-              Row(
-                children: [
-                  TriviaStatPill(
-                    icon: Icons.timer_outlined,
-                    text: '0:${seconds.toString().padLeft(2, '0')}',
-                    semanticLabel: l10n.gamesTriviaTime(seconds),
-                  ),
-                  const SizedBox(width: 8),
-                  TriviaStatPill(
-                    icon: Icons.bolt,
-                    text: l10n.gamesTriviaPoints(_score),
-                    iconColor: context.tokens.acTexto,
-                  ),
-                  const Spacer(),
-                  Text(
-                    l10n.triviaQuestion(_index + 1, _round.length),
-                    style: context.text.bodyMedium,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(Radii.pill),
-                child: LinearProgressIndicator(
-                  value:
-                      _remainingMs / (TriviaEngine.secondsPerQuestion * 1000),
-                  minHeight: 6,
-                ),
-              ),
-              const SizedBox(height: Gaps.section),
-              Center(
-                child: SilhouetteStage(
-                  pokemon: q.answer,
-                  revealed: revealed,
-                  reduceMotion: reduceMotion,
-                ),
-              ),
-              const SizedBox(height: Gaps.section),
-              GameDialogBox(text: message, showArrow: revealed),
-              const SizedBox(height: Gaps.sibling),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                mainAxisExtent: 52,
-                children: [
-                  for (final option in q.options)
-                    TriviaOption(
-                      label: option.localizedName(lang),
-                      state: optionState(option),
-                      onTap: revealed ? null : () => _answer(option),
+          child: WideLayout.of(context)
+              // Sobre el prado el contador va en su píldora, como el tiempo.
+              ? Align(
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    height: 32,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: context.tokens.sf2,
+                      borderRadius: BorderRadius.circular(Radii.pill),
                     ),
-                ],
-              ),
-              const SizedBox(height: Gaps.section),
-              Text(
-                l10n.gamesTriviaOfflineNote,
-                textAlign: TextAlign.center,
-                style: context.text.bodySmall,
-              ),
-            ],
-          ),
+                    child: Text(
+                      l10n.triviaQuestion(_index + 1, _round.length),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.labelLarge,
+                    ),
+                  ),
+                )
+              : Text(
+                  l10n.triviaQuestion(_index + 1, _round.length),
+                  textAlign: TextAlign.end,
+                  style: context.text.bodyMedium,
+                ),
         ),
       ],
+    );
+    final progress = ClipRRect(
+      borderRadius: BorderRadius.circular(Radii.pill),
+      child: LinearProgressIndicator(
+        value: _remainingMs / (TriviaEngine.secondsPerQuestion * 1000),
+        minHeight: 6,
+      ),
+    );
+    final stage = SilhouetteStage(
+      pokemon: q.answer,
+      revealed: revealed,
+      reduceMotion: reduceMotion,
+    );
+    final answers = [
+      GameDialogBox(text: message, showArrow: revealed),
+      const SizedBox(height: Gaps.sibling),
+      GridView.count(
+        crossAxisCount: 2,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        mainAxisExtent: 52,
+        children: [
+          for (final option in q.options)
+            TriviaOption(
+              label: option.localizedName(lang),
+              state: optionState(option),
+              onTap: revealed ? null : () => _answer(option),
+            ),
+        ],
+      ),
+      const SizedBox(height: Gaps.section),
+      Text(
+        l10n.gamesTriviaOfflineNote,
+        textAlign: TextAlign.center,
+        style: context.text.bodySmall,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (!WideLayout.fits(box)) {
+          return ListView(
+            padding: const EdgeInsets.all(Gaps.screen),
+            children: [
+              stats,
+              const SizedBox(height: 12),
+              progress,
+              const SizedBox(height: Gaps.section),
+              Center(child: stage),
+              const SizedBox(height: Gaps.section),
+              ...answers,
+            ],
+          );
+        }
+        // Horizontal: la silueta a la izquierda se encoge al alto que queda y
+        // las respuestas quedan a la derecha, al alcance del pulgar.
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // La silueta sale del mismo prado que la Pokédex acostada.
+                  const HabitatBackdrop(),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      Gaps.screen + MediaQuery.paddingOf(context).left,
+                      Gaps.sibling,
+                      Gaps.screen,
+                      Gaps.sibling + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    child: Column(
+                      children: [
+                        stats,
+                        const SizedBox(height: 12),
+                        progress,
+                        const SizedBox(height: Gaps.sibling),
+                        Expanded(child: FittedBox(child: stage)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: WideLayout.actionColumn,
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  Gaps.screen,
+                  Gaps.sibling,
+                  Gaps.screen + MediaQuery.paddingOf(context).right,
+                  Gaps.screen + MediaQuery.paddingOf(context).bottom,
+                ),
+                children: answers,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

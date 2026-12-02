@@ -13,11 +13,11 @@ class PokedexKey extends StatefulWidget {
     required String this.label,
     required this.onPressed,
     this.kind = PokedexKeyKind.primary,
+    this.height = 52,
   }) : fill = null,
        outline = null,
        child = null,
-       semanticLabel = null,
-       height = 52;
+       semanticLabel = null;
 
   /// Tecla con color y contenido propios: las respuestas de la trivia y los ataques.
   const PokedexKey.custom({

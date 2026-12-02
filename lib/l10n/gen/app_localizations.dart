@@ -2707,6 +2707,90 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Ya está en tu equipo'**
   String get teamInTeam;
+
+  /// No description provided for @entryNumber.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrada Nº {number}'**
+  String entryNumber(String number);
+
+  /// No description provided for @entryPrevious.
+  ///
+  /// In es, this message translates to:
+  /// **'Anterior'**
+  String get entryPrevious;
+
+  /// No description provided for @entryNext.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente'**
+  String get entryNext;
+
+  /// No description provided for @entrySearch.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar'**
+  String get entrySearch;
+
+  /// No description provided for @entryDetail.
+  ///
+  /// In es, this message translates to:
+  /// **'Ficha'**
+  String get entryDetail;
+
+  /// No description provided for @evolutionChainOpen.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver la cadena a lo ancho'**
+  String get evolutionChainOpen;
+
+  /// No description provided for @evolutionChainOf.
+  ///
+  /// In es, this message translates to:
+  /// **'Evoluciones de {name}'**
+  String evolutionChainOf(String name);
+
+  /// No description provided for @evolutionChainStep.
+  ///
+  /// In es, this message translates to:
+  /// **'{from} evoluciona a {to}: {how}.'**
+  String evolutionChainStep(String from, String to, String how);
+
+  /// No description provided for @evolutionChainFirst.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} es la primera etapa de su cadena.'**
+  String evolutionChainFirst(String name);
+
+  /// No description provided for @evolutionStagePrevious.
+  ///
+  /// In es, this message translates to:
+  /// **'Etapa anterior'**
+  String get evolutionStagePrevious;
+
+  /// No description provided for @evolutionStageNext.
+  ///
+  /// In es, this message translates to:
+  /// **'Etapa siguiente'**
+  String get evolutionStageNext;
+
+  /// No description provided for @battleYourTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu equipo'**
+  String get battleYourTeam;
+
+  /// No description provided for @battleRivalUnseen.
+  ///
+  /// In es, this message translates to:
+  /// **'Pokémon del rival que aún no has visto'**
+  String get battleRivalUnseen;
+
+  /// No description provided for @battleRivalTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Equipo de {name}'**
+  String battleRivalTeam(String name);
 }
 
 class _AppLocalizationsDelegate
